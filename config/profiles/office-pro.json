@@ -1,0 +1,19 @@
+{
+  "id": "office-pro",
+  "name": "Office Pro",
+  "description": "Poste de travail bureautique : productivité, documents, PDF, visioconférence, capture et outils système.",
+  "apps": [
+    "Mozilla.Firefox",
+    "Google.Chrome",
+    "TheDocumentFoundation.LibreOffice",
+    "ONLYOFFICE.Desktop",
+    "Adobe.Acrobat.Reader.64-bit",
+    "Zoom.Zoom",
+    "Notion.Notion",
+    "7zip.7zip",
+    "Bitwarden.Bitwarden",
+    "Microsoft.PowerToys",
+    "ShareX.ShareX",
+    "VideoLAN.VLC"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "gaming-sim",
+  "name": "Gaming & Sim",
+  "description": "Poste gaming et simulation : plateformes de jeux, communication, capture, streaming et médias.",
+  "apps": [
+    "Mozilla.Firefox",
+    "Discord.Discord",
+    "Valve.Steam",
+    "EpicGames.EpicGamesLauncher",
+    "OBSProject.OBSStudio",
+    "Spotify.Spotify",
+    "VideoLAN.VLC",
+    "7zip.7zip",
+    "ShareX.ShareX",
+    "Microsoft.PowerToys"
+  ]
+}

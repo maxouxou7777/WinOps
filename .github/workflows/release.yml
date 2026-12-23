@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de release (ex. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: Build Windows x64 + SHA256SUMS
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck & build frontend
+        run: npm run build
+
+      - name: Build Tauri release binary
+        run: npx tauri build --no-bundle
+
+      - name: Prepare portable executable and checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+
+          $source = "src-tauri/target/release/winops.exe"
+          if (-not (Test-Path -LiteralPath $source)) {
+            throw "Binaire release introuvable : $source"
+          }
+
+          $target = "release-assets/winops-windows-x64.exe"
+          Copy-Item -LiteralPath $source -Destination $target -Force
+
+          $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+          $line = "$hash  winops-windows-x64.exe"
+          [IO.File]::WriteAllText(
+            (Join-Path (Get-Location) "release-assets/SHA256SUMS.txt"),
+            $line + "`n",
+            (New-Object System.Text.UTF8Encoding($false))
+          )
+
+          Write-Host "SHA256SUMS.txt :"
+          Get-Content -LiteralPath "release-assets/SHA256SUMS.txt"
+          Write-Host "Taille binaire : $((Get-Item -LiteralPath $target).Length) octets"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: winops-windows-x64
+          if-no-files-found: error
+          path: |
+            release-assets/winops-windows-x64.exe
+            release-assets/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: WinOps ${{ github.event.inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/winops-windows-x64.exe
+            release-assets/SHA256SUMS.txt

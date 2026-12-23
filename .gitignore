@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+src-tauri/target/
+
+# Build
+dist/
+dist-ssr/
+*.local
+
+# Tauri generated
+src-tauri/gen/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local runtime artefacts
+rollback-log.json
+browser-policy-backup.json
