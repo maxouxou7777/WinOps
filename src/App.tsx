@@ -43,7 +43,7 @@ function BootScreen() {
         </div>
         <div>
           <div className="text-[17px] font-semibold tracking-[-0.01em]">WinOps</div>
-          <div className="font-mono text-[10.5px] text-faint">v0.1.0</div>
+          <div className="font-mono text-[10.5px] text-faint">v0.1.1</div>
         </div>
       </div>
       <div className="mt-6 flex items-center gap-2 text-xs text-muted">

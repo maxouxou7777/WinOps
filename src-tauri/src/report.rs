@@ -215,7 +215,11 @@ fn render_html(report: &AuditReport) -> String {
     ));
     html.push_str(&format!(
         "</div><div class=\"brand\">WinOps<span>{}</span></div></header><main>",
-        platform::tr("v0.1.0 · local audit", "v0.1.0 · audit local")
+        format!(
+            "v{} · {}",
+            env!("CARGO_PKG_VERSION"),
+            platform::tr("local audit", "audit local")
+        )
     ));
 
     // Synthèse
@@ -489,9 +493,15 @@ fn render_html(report: &AuditReport) -> String {
     ));
     html.push_str(&format!(
         "</section></main><footer><span>{}</span><span>{}</span></footer></div></body></html>",
-        platform::tr(
-            "WinOps v0.1.0 — audit generated locally, no data sent.",
-            "WinOps v0.1.0 — audit généré localement, aucune donnée envoyée."
+        platform::choose(
+            format!(
+                "WinOps v{} — audit generated locally, no data sent.",
+                env!("CARGO_PKG_VERSION")
+            ),
+            format!(
+                "WinOps v{} — audit généré localement, aucune donnée envoyée.",
+                env!("CARGO_PKG_VERSION")
+            ),
         ),
         platform::tr("Standalone HTML report", "Rapport HTML autonome")
     ));
@@ -767,9 +777,15 @@ fn render_markdown(report: &AuditReport) -> String {
     }
     md_out.push_str(&format!(
         "\n---\n\n_{}\n",
-        platform::tr(
-            "Generated locally by WinOps v0.1.0 — no data sent.",
-            "Généré localement par WinOps v0.1.0 — aucune donnée envoyée."
+        platform::choose(
+            format!(
+                "Generated locally by WinOps v{} — no data sent.",
+                env!("CARGO_PKG_VERSION")
+            ),
+            format!(
+                "Généré localement par WinOps v{} — aucune donnée envoyée.",
+                env!("CARGO_PKG_VERSION")
+            ),
         )
     ));
     md_out

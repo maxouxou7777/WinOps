@@ -811,7 +811,7 @@ export function UsersLicensesPage() {
                 {dryRun ? <Badge tone="accent">{c.dryRunActive}</Badge> : <Badge tone="neutral">{c.liveExecution}</Badge>}
               </LicenseRow>
               <LicenseRow label={c.winopsVersion} mono>
-                v{appInfo?.version ?? "0.1.0"}
+                v{appInfo?.version ?? "0.1.1"}
               </LicenseRow>
             </div>
             <div className="border-t border-border px-3.5 py-2.5">

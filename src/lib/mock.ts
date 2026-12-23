@@ -542,7 +542,7 @@ class MockBackend implements Backend {
 
   async getAppInfo(): Promise<AppInfo> {
     return {
-      version: "0.1.0",
+      version: "0.1.1",
       isAdmin: true,
       isWindows: true,
       hostname: MOCK_AUDIT.system.hostname,

@@ -1,6 +1,6 @@
 [package]
 name = "winops"
-version = "0.1.0"
+version = "0.1.1"
 description = "WinOps — utilitaire tout-en-un de diagnostic, deploiement et optimisation pour Windows 10/11"
 authors = ["WinOps contributors"]
 edition = "2021"

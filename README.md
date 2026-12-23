@@ -26,7 +26,7 @@ irm https://raw.githubusercontent.com/maxouxou7777/WinOps/main/scripts/bootstrap
 To pin a specific version:
 
 ```powershell
-$env:WINOPS_VERSION = "v0.1.0"
+$env:WINOPS_VERSION = "v0.1.1"
 irm https://raw.githubusercontent.com/maxouxou7777/WinOps/main/scripts/bootstrap.ps1 | iex
 ```
 
