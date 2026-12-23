@@ -1,7 +1,7 @@
 # WinOps
 
-[![Latest Release](https://img.shields.io/github/v/release/maxouxou7777/WinOps?color=%230567ff&label=Latest%20Release&style=for-the-badge)](https://github.com/maxouxou7777/WinOps/releases/latest)
-![Downloads](https://img.shields.io/github/downloads/maxouxou7777/WinOps/winops-windows-x64.exe?label=Total%20Downloads&style=for-the-badge)
+[![Latest Release](https://img.shields.io/github/v/release/maxouxou7777/WinOps?color=%230567ff&label=Latest%20Release&style=for-the-badge&logo=github)](https://github.com/maxouxou7777/WinOps/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/maxouxou7777/WinOps/total?label=Total%20Downloads&style=for-the-badge&logo=github)](https://github.com/maxouxou7777/WinOps/releases)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-3B82F6?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-22C55E?style=for-the-badge)
 
