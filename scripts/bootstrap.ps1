@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [string]$Repo = 'maxouxou7777/WinOps',
     [string]$Version = 'latest',
