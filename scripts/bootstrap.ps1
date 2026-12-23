@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [string]$Repo = 'YOUR_GITHUB_USER/winops',
+    [string]$Repo = 'maxouxou7777/WinOps',
     [string]$Version = 'latest',
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Programs\WinOps'),
     [switch]$NoLaunch
@@ -13,14 +13,11 @@ try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 } catch { }
 
-if ($Repo -eq 'YOUR_GITHUB_USER/winops' -and $env:WINOPS_REPO) { $Repo = $env:WINOPS_REPO.Trim() }
+if ($env:WINOPS_REPO) { $Repo = $env:WINOPS_REPO.Trim() }
 if ([string]::IsNullOrWhiteSpace($Version) -or $Version -eq 'latest') {
     if ($env:WINOPS_VERSION) { $Version = $env:WINOPS_VERSION.Trim() }
 }
-if ([string]::IsNullOrWhiteSpace($Repo) -or $Repo -like 'YOUR_GITHUB_USER/*') {
-    throw "Dépôt non configuré. Définissez `$env:WINOPS_REPO = 'votre-compte/winops' ou modifiez `$Repo dans bootstrap.ps1."
-}
-if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+if ([string]::IsNullOrWhiteSpace($Repo) -or $Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
     throw "Format de dépôt invalide : '$Repo'. Attendu : compte/dépôt."
 }
 if ([string]::IsNullOrWhiteSpace($InstallDir)) {
