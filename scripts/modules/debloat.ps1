@@ -5,8 +5,17 @@ param(
 
     [string]$AllowedList = '',
 
-    [switch]$DryRun
+    [switch]$DryRun,
+
+    [ValidateSet('en', 'fr')]
+    [string]$Language = 'en'
 )
+
+function T {
+    param([string]$En, [string]$Fr)
+    if ($Language -eq 'fr') { return $Fr }
+    return $En
+}
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -34,12 +43,12 @@ $removed = New-Object System.Collections.ArrayList
 $errors = New-Object System.Collections.ArrayList
 
 if ($requested.Count -eq 0) {
-    [void]$errors.Add('Aucun package demandé.')
+    [void]$errors.Add((T 'No package requested.' 'Aucun package demandé.'))
 }
 
 foreach ($family in $requested) {
     if ($allowed -notcontains $family) {
-        [void]$errors.Add("Package hors allowlist : $family")
+        [void]$errors.Add((T "Package outside allowlist: $family" "Package hors allowlist : $family"))
         continue
     }
 

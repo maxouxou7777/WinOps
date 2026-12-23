@@ -1,7 +1,7 @@
 {
   "id": "office-pro",
   "name": "Office Pro",
-  "description": "Poste de travail bureautique : productivité, documents, PDF, visioconférence, capture et outils système.",
+  "description": "Office workstation: productivity, documents, PDF, video meetings, capture and system tools.",
   "apps": [
     "Mozilla.Firefox",
     "Google.Chrome",
@@ -15,5 +15,7 @@
     "Microsoft.PowerToys",
     "ShareX.ShareX",
     "VideoLAN.VLC"
-  ]
+  ],
+  "nameFr": "Office Pro",
+  "descriptionFr": "Poste de travail bureautique : productivité, documents, PDF, visioconférence, capture et outils système."
 }

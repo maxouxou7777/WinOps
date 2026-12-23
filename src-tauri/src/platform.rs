@@ -1,12 +1,65 @@
 use crate::models::RestorePointOutcome;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::OnceLock;
+use std::sync::{OnceLock, RwLock};
 
 pub const AUDIT_SCRIPT: &str = include_str!("../../scripts/modules/audit.ps1");
 pub const DEBLOAT_SCRIPT: &str = include_str!("../../scripts/modules/debloat.ps1");
 
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+static LANGUAGE: OnceLock<RwLock<String>> = OnceLock::new();
+
+fn language_lock() -> &'static RwLock<String> {
+    LANGUAGE.get_or_init(|| RwLock::new("en".to_string()))
+}
+
+/// Définit la langue de l'interface et des messages backend ("en" par défaut, "fr" optionnel).
+pub fn set_language(language: &str) -> String {
+    let normalized = if language.trim().eq_ignore_ascii_case("fr") { "fr" } else { "en" };
+    if let Ok(mut guard) = language_lock().write() {
+        *guard = normalized.to_string();
+    }
+    normalized.to_string()
+}
+
+pub fn language() -> String {
+    language_lock()
+        .read()
+        .map(|guard| guard.clone())
+        .unwrap_or_else(|_| "en".to_string())
+}
+
+pub fn is_french() -> bool {
+    language() == "fr"
+}
+
+/// Retourne la chaîne anglaise (défaut) ou française selon la langue active.
+pub fn tr(english: &str, french: &str) -> String {
+    if is_french() {
+        french.to_string()
+    } else {
+        english.to_string()
+    }
+}
+
+/// Choisit entre deux chaînes déjà formatées selon la langue active.
+pub fn choose(english: String, french: String) -> String {
+    if is_french() {
+        french
+    } else {
+        english
+    }
+}
+
+/// Choisit un libellé localisé optionnel (le français retombe sur l'anglais s'il est absent).
+pub fn loc(english: &str, french: Option<&str>) -> String {
+    if is_french() {
+        french.filter(|value| !value.is_empty()).unwrap_or(english).to_string()
+    } else {
+        english.to_string()
+    }
+}
 
 pub fn is_windows() -> bool {
     cfg!(windows)
@@ -189,14 +242,20 @@ pub fn create_restore_point(description: &str) -> RestorePointOutcome {
         return RestorePointOutcome {
             requested: true,
             created: false,
-            message: "Point de restauration indisponible hors Windows.".to_string(),
+            message: tr(
+                "System Restore is only available on Windows.",
+                "Point de restauration indisponible hors Windows.",
+            ),
         };
     }
     if !is_admin() {
         return RestorePointOutcome {
             requested: true,
             created: false,
-            message: "Droits administrateur requis pour créer un point de restauration.".to_string(),
+            message: tr(
+                "Administrator rights are required to create a System Restore point.",
+                "Droits administrateur requis pour créer un point de restauration.",
+            ),
         };
     }
 
@@ -209,21 +268,34 @@ pub fn create_restore_point(description: &str) -> RestorePointOutcome {
         Ok(out) if out.contains("OK") => RestorePointOutcome {
             requested: true,
             created: true,
-            message: format!("Point de restauration créé : « {desc} »."),
+            message: if is_french() {
+                format!("Point de restauration créé : « {desc} ».")
+            } else {
+                format!("System Restore point created: \"{desc}\".")
+            },
         },
         Ok(_) => RestorePointOutcome {
             requested: true,
             created: false,
-            message: "Checkpoint-Computer n'a pas confirmé la création du point de restauration.".to_string(),
+            message: tr(
+                "Checkpoint-Computer did not confirm creation of the restore point.",
+                "Checkpoint-Computer n'a pas confirmé la création du point de restauration.",
+            ),
         },
         Err(err) => {
             let cleaned: String = err.chars().take(500).collect();
             RestorePointOutcome {
                 requested: true,
                 created: false,
-                message: format!(
-                    "Point de restauration impossible : {cleaned}. Vérifiez la Protection du système ou relancez sans point de restauration."
-                ),
+                message: if is_french() {
+                    format!(
+                        "Point de restauration impossible : {cleaned}. Vérifiez la Protection du système ou relancez sans point de restauration."
+                    )
+                } else {
+                    format!(
+                        "Could not create a restore point: {cleaned}. Check System Protection or retry without a restore point."
+                    )
+                },
             }
         }
     }

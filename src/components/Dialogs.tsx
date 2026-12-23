@@ -13,12 +13,68 @@ import { cn, errorMessage } from "../lib/format";
 import { useApp, type ToastTone } from "../state/app-context";
 import { Badge, Button, IconButton } from "./ui";
 
+const COPY = {
+  en: {
+    close: "Close",
+    plannedCommands: "Planned commands",
+    restorePointTitle: "Create a System Restore point before running",
+    restorePointAdmin:
+      "Optional · Checkpoint-Computer (may fail if System Protection is disabled; the operation would then be cancelled).",
+    restorePointStandard:
+      "Unavailable: administrator rights are required to create a System Restore point.",
+    confirmPrefix: "Type",
+    confirmSuffix: "to confirm this risky action.",
+    dryRunOff:
+      "Dry-Run is disabled: this action will actually run. To review commands only, cancel and enable Dry-Run in the top bar.",
+    cancel: "Cancel",
+    confirmDefault: "Confirm",
+    actionInterrupted: "Action interrupted",
+    dryRunBadge: "Dry-Run · no changes made",
+    doneBadge: "Operation completed",
+    failedBadge: "Operation failed",
+    details: "Details",
+    commandsDry: "Exact commands that would have run",
+    commandsReal: "Commands run",
+    generatedFile: "Generated file",
+    resultNoChanges: "No changes were made to the system.",
+    resultDetailsHint: "The full result remains available in the logs.",
+    dismiss: "Dismiss notification",
+  },
+  fr: {
+    close: "Fermer",
+    plannedCommands: "Commandes prévues",
+    restorePointTitle: "Créer un point de restauration système avant l'exécution",
+    restorePointAdmin:
+      "Optionnel · Checkpoint-Computer (peut échouer si la Protection du système est désactivée ; l'opération serait alors annulée).",
+    restorePointStandard:
+      "Option indisponible : les droits administrateur sont requis pour créer un point de restauration.",
+    confirmPrefix: "Saisissez",
+    confirmSuffix: "pour confirmer cette action à risque.",
+    dryRunOff:
+      "Mode Dry-Run désactivé : l'action sera exécutée réellement. Pour revoir uniquement les commandes, annulez et activez Dry-Run dans la barre supérieure.",
+    cancel: "Annuler",
+    confirmDefault: "Confirmer",
+    actionInterrupted: "Action interrompue",
+    dryRunBadge: "Dry-Run · aucune modification",
+    doneBadge: "Opération terminée",
+    failedBadge: "Échec de l'opération",
+    details: "Détails",
+    commandsDry: "Commandes exactes qui auraient été exécutées",
+    commandsReal: "Commandes exécutées",
+    generatedFile: "Fichier généré",
+    resultNoChanges: "Aucune modification n'a été apportée au système.",
+    resultDetailsHint: "Le résultat complet reste disponible dans les journaux.",
+    dismiss: "Fermer la notification",
+  },
+};
+
 /* -------------------------------------------------------------------------- */
-/* Confirmation avant action réelle                                           */
+/* Confirmation before a real action                                          */
 /* -------------------------------------------------------------------------- */
 
 export function ConfirmDialog() {
-  const { confirmRequest, closeConfirm, appInfo, pushToast } = useApp();
+  const { language, confirmRequest, closeConfirm, appInfo, pushToast } = useApp();
+  const c = COPY[language];
   const [createRestorePoint, setCreateRestorePoint] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,13 +111,13 @@ export function ConfirmDialog() {
     const options = {
       createRestorePoint: Boolean(createRestorePoint && canRestorePoint && !restorePointDisabled),
     };
-    // On ferme la confirmation immédiatement : les opérations longues (winget, points de restauration)
-    // poursuivent leur exécution et affichent leur résultat via les toasts / la boîte de résultat.
+    // Close the confirmation immediately: long operations (winget, restore points)
+    // keep running and report their result through toasts / the result dialog.
     closeConfirm();
     Promise.resolve()
       .then(() => request.onConfirm(options))
       .catch((error) => {
-        pushToast({ tone: "error", title: "Action interrompue", message: errorMessage(error) });
+        pushToast({ tone: "error", title: c.actionInterrupted, message: errorMessage(error) });
       })
       .finally(() => setBusy(false));
   };
@@ -91,7 +147,7 @@ export function ConfirmDialog() {
               {request.title}
             </h2>
           </div>
-          <IconButton label="Fermer" onClick={closeConfirm} disabled={busy}>
+          <IconButton label={c.close} onClick={closeConfirm} disabled={busy}>
             <X size={15} />
           </IconButton>
         </div>
@@ -114,7 +170,7 @@ export function ConfirmDialog() {
             <div>
               <div className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-faint">
                 <Terminal size={12} strokeWidth={1.75} />
-                Commandes prévues
+                {c.plannedCommands}
               </div>
               <pre className="selectable max-h-56 overflow-auto whitespace-pre-wrap break-words rounded border border-border bg-console p-3 font-mono text-[11.5px] leading-[18px] text-[#C7CDD6]">
                 {commands.join("\n")}
@@ -137,13 +193,9 @@ export function ConfirmDialog() {
                 onChange={(event) => setCreateRestorePoint(event.target.checked)}
               />
               <span className="min-w-0">
-                <span className="block text-xs font-medium text-text">
-                  Créer un point de restauration système avant l'exécution
-                </span>
+                <span className="block text-xs font-medium text-text">{c.restorePointTitle}</span>
                 <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
-                  {appInfo?.isAdmin
-                    ? "Optionnel · Checkpoint-Computer (peut échouer si la Protection du système est désactivée ; l'opération serait alors annulée)."
-                    : "Option indisponible : les droits administrateur sont requis pour créer un point de restauration."}
+                  {appInfo?.isAdmin ? c.restorePointAdmin : c.restorePointStandard}
                 </span>
               </span>
             </label>
@@ -152,11 +204,11 @@ export function ConfirmDialog() {
           {requiresText && (
             <div>
               <label htmlFor="confirm-text" className="mb-1.5 block text-xs text-muted">
-                Saisissez{" "}
+                {c.confirmPrefix}{" "}
                 <code className="rounded-sm border border-border bg-inset px-1 py-0.5 font-mono text-[11px] text-[#F87171]">
                   {request.requireText}
                 </code>{" "}
-                pour confirmer cette action à risque.
+                {c.confirmSuffix}
               </label>
               <input
                 id="confirm-text"
@@ -174,25 +226,22 @@ export function ConfirmDialog() {
 
           <div className="flex items-start gap-2 rounded border border-border bg-inset px-3 py-2 text-[11px] leading-relaxed text-muted">
             <Info size={13} className="mt-[1px] shrink-0 text-faint" strokeWidth={1.75} />
-            <span>
-              Mode Dry-Run désactivé : l'action sera exécutée réellement. Pour revoir uniquement les commandes, annulez et
-              activez Dry-Run dans la barre supérieure.
-            </span>
+            <span>{c.dryRunOff}</span>
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
           <Button variant="secondary" onClick={closeConfirm} disabled={busy}>
-            Annuler
+            {c.cancel}
           </Button>
           <Button
             variant={isDanger ? "danger" : "primary"}
             icon={isDanger ? <AlertTriangle size={13} /> : undefined}
             loading={busy}
             disabled={!textMatches}
-            onClick={() => void handleConfirm()}
+            onClick={handleConfirm}
           >
-            {request.confirmLabel ?? "Confirmer"}
+            {request.confirmLabel ?? c.confirmDefault}
           </Button>
         </div>
       </div>
@@ -201,11 +250,12 @@ export function ConfirmDialog() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Résultat / aperçu Dry-Run                                                  */
+/* Result / Dry-Run preview                                                   */
 /* -------------------------------------------------------------------------- */
 
 export function ResultDialog() {
-  const { result, closeResult } = useApp();
+  const { language, result, closeResult } = useApp();
+  const c = COPY[language];
 
   useEffect(() => {
     if (!result) return;
@@ -224,7 +274,7 @@ export function ResultDialog() {
   const Icon = dry ? Info : success ? CheckCircle2 : XCircle;
   const iconColor = dry ? "text-accent" : success ? "text-success" : "text-danger";
   const badgeTone = tone === "info" ? "accent" : tone === "success" ? "success" : "danger";
-  const badgeText = dry ? "Dry-Run · aucune modification" : success ? "Opération terminée" : "Échec de l'opération";
+  const badgeText = dry ? c.dryRunBadge : success ? c.doneBadge : c.failedBadge;
   const restorePoint = result.restorePoint;
 
   return (
@@ -251,7 +301,7 @@ export function ResultDialog() {
               {badgeText}
             </Badge>
           </div>
-          <IconButton label="Fermer" onClick={closeResult}>
+          <IconButton label={c.close} onClick={closeResult}>
             <X size={15} />
           </IconButton>
         </div>
@@ -279,7 +329,7 @@ export function ResultDialog() {
 
           {result.details && result.details.length > 0 && (
             <div>
-              <div className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-faint">Détails</div>
+              <div className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-faint">{c.details}</div>
               <ul className="space-y-1.5">
                 {result.details.map((detail, index) => (
                   <li key={index} className="flex gap-2 text-xs leading-relaxed text-muted">
@@ -295,7 +345,7 @@ export function ResultDialog() {
             <div>
               <div className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-faint">
                 <Terminal size={12} strokeWidth={1.75} />
-                {dry ? "Commandes exactes qui auraient été exécutées" : "Commandes exécutées"}
+                {dry ? c.commandsDry : c.commandsReal}
               </div>
               <pre className="selectable max-h-[42vh] overflow-auto whitespace-pre-wrap break-words rounded border border-border bg-console p-3 font-mono text-[11.5px] leading-[18px] text-[#C7CDD6]">
                 {result.commands.join("\n")}
@@ -305,7 +355,9 @@ export function ResultDialog() {
 
           {result.path && (
             <div>
-              <div className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-faint">Fichier généré</div>
+              <div className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-faint">
+                {c.generatedFile}
+              </div>
               <div className="selectable break-all rounded border border-border bg-inset px-3 py-2 font-mono text-[11.5px] leading-[18px] text-[#C7CDD6]">
                 {result.path}
               </div>
@@ -314,11 +366,9 @@ export function ResultDialog() {
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
-          <span className="text-[11px] text-faint">
-            {dry ? "Aucune modification n'a été apportée au système." : "Le résultat complet reste disponible dans les journaux."}
-          </span>
+          <span className="text-[11px] text-faint">{dry ? c.resultNoChanges : c.resultDetailsHint}</span>
           <Button variant={dry ? "primary" : success ? "primary" : "secondary"} onClick={closeResult}>
-            Fermer
+            {c.close}
           </Button>
         </div>
       </div>
@@ -338,7 +388,8 @@ const TOAST_STYLE: Record<ToastTone, { border: string; icon: typeof Info; iconCo
 };
 
 export function Toasts() {
-  const { toasts, dismissToast } = useApp();
+  const { language, toasts, dismissToast } = useApp();
+  const c = COPY[language];
   if (toasts.length === 0) return null;
   return (
     <div
@@ -360,14 +411,18 @@ export function Toasts() {
             <Icon size={15} className={cn("mt-[2px] shrink-0", style.iconColor)} strokeWidth={1.9} />
             <div className="min-w-0 flex-1">
               <div className="text-xs font-medium text-text">{toast.title}</div>
-              {toast.message && <div className="mt-0.5 break-words text-[11.5px] leading-relaxed text-muted">{toast.message}</div>}
+              {toast.message && (
+                <div className="mt-0.5 break-words text-[11.5px] leading-relaxed text-muted">{toast.message}</div>
+              )}
               {toast.path && (
-                <div className="selectable mt-1 break-all font-mono text-[10.5px] leading-[15px] text-faint">{toast.path}</div>
+                <div className="selectable mt-1 break-all font-mono text-[10.5px] leading-[15px] text-faint">
+                  {toast.path}
+                </div>
               )}
             </div>
             <button
               type="button"
-              aria-label="Fermer la notification"
+              aria-label={c.dismiss}
               onClick={() => dismissToast(toast.id)}
               className="-mr-1 -mt-0.5 rounded-sm p-1 text-faint transition-colors hover:bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
             >

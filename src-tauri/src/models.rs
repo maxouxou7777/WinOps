@@ -21,8 +21,11 @@ pub struct AppInfo {
 pub struct Category {
     pub id: String,
     pub label: String,
-    #[serde(default)]
     pub description: String,
+    #[serde(default)]
+    pub label_fr: Option<String>,
+    #[serde(default)]
+    pub description_fr: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -33,6 +36,8 @@ pub struct CatalogApp {
     pub publisher: String,
     pub category: String,
     pub description: String,
+    #[serde(default)]
+    pub description_fr: Option<String>,
     #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
@@ -56,6 +61,10 @@ pub struct Profile {
     pub name: String,
     pub description: String,
     pub apps: Vec<String>,
+    #[serde(default)]
+    pub name_fr: Option<String>,
+    #[serde(default)]
+    pub description_fr: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -83,6 +92,14 @@ pub struct Tweak {
     pub revert: Vec<RegistryChange>,
     #[serde(default)]
     pub note: Option<String>,
+    #[serde(default)]
+    pub label_fr: Option<String>,
+    #[serde(default)]
+    pub description_fr: Option<String>,
+    #[serde(default)]
+    pub category_fr: Option<String>,
+    #[serde(default)]
+    pub note_fr: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -94,6 +111,10 @@ pub struct AppxEntry {
     pub risk: String,
     #[serde(default)]
     pub recommended: bool,
+    #[serde(default)]
+    pub label_fr: Option<String>,
+    #[serde(default)]
+    pub description_fr: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -125,6 +146,8 @@ pub struct ExtensionDef {
     pub id: String,
     pub name: String,
     pub description: String,
+    #[serde(default)]
+    pub description_fr: Option<String>,
     pub firefox: FirefoxExtension,
     pub chromium: ChromiumExtension,
 }

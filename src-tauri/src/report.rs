@@ -58,11 +58,22 @@ fn md(value: &str) -> String {
     value.replace('|', "\\|").replace('\n', " ")
 }
 
-fn human_bytes(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["o", "Ko", "Mo", "Go", "To"];
+fn md_item(indent: &str, label: &str, value: &str) -> String {
+    platform::choose(
+        format!("{indent}- **{label}**: {value}\n"),
+        format!("{indent}- **{label}** : {value}\n"),
+    )
+}
+
+fn human_bytes_for(bytes: u64, french: bool) -> String {
+    let units: [&str; 5] = if french {
+        ["o", "Ko", "Mo", "Go", "To"]
+    } else {
+        ["B", "KB", "MB", "GB", "TB"]
+    };
     let mut value = bytes as f64;
     let mut unit = 0usize;
-    while value >= 1024.0 && unit < UNITS.len() - 1 {
+    while value >= 1024.0 && unit < units.len() - 1 {
         value /= 1024.0;
         unit += 1;
     }
@@ -75,12 +86,36 @@ fn human_bytes(bytes: u64) -> String {
     } else {
         format!("{value:.2}")
     };
-    format!("{} {}", formatted.replace('.', ","), UNITS[unit])
+    let formatted = if french {
+        formatted.replace('.', ",")
+    } else {
+        formatted
+    };
+    format!("{} {}", formatted, units[unit])
+}
+
+fn human_bytes(bytes: u64) -> String {
+    human_bytes_for(bytes, platform::is_french())
+}
+
+fn ghz(mhz: u32) -> String {
+    let formatted = format!("{:.2}", mhz as f64 / 1000.0);
+    if platform::is_french() {
+        formatted.replace('.', ",")
+    } else {
+        formatted
+    }
 }
 
 fn display_date(iso: &str) -> String {
     DateTime::parse_from_rfc3339(iso)
-        .map(|dt| dt.format("%d/%m/%Y à %H:%M").to_string())
+        .map(|dt| {
+            if platform::is_french() {
+                dt.format("%d/%m/%Y à %H:%M").to_string()
+            } else {
+                dt.format("%Y-%m-%d %H:%M").to_string()
+            }
+        })
         .unwrap_or_else(|_| iso.to_string())
 }
 
@@ -95,21 +130,30 @@ fn percent_free(free: u64, total: u64) -> u32 {
 fn key_value_rows(report: &AuditReport) -> Vec<(String, String)> {
     let sys = &report.system;
     let mut rows = Vec::new();
-    rows.push(("Édition".to_string(), sys.windows_product_name.clone()));
+    rows.push((
+        platform::tr("Edition", "Édition"),
+        sys.windows_product_name.clone(),
+    ));
     rows.push((
         "Version".to_string(),
         format!("{} · build {}", sys.windows_version, sys.build_number),
     ));
     rows.push(("Architecture".to_string(), sys.architecture.clone()));
-    rows.push(("Nom d'hôte".to_string(), sys.hostname.clone()));
     rows.push((
-        "Modèle".to_string(),
+        platform::tr("Host name", "Nom d'hôte"),
+        sys.hostname.clone(),
+    ));
+    rows.push((
+        platform::tr("Model", "Modèle"),
         format!("{} {}", sys.manufacturer, sys.model).trim().to_string(),
     ));
-    rows.push(("Installé le".to_string(), sys.install_date.clone().unwrap_or_else(|| "—".to_string())));
+    rows.push((
+        platform::tr("Installed on", "Installé le"),
+        sys.install_date.clone().unwrap_or_else(|| "—".to_string()),
+    ));
     rows.push(("Windows Update".to_string(), sys.update.status.clone()));
     rows.push((
-        "Dernier correctif".to_string(),
+        platform::tr("Latest hotfix", "Dernier correctif"),
         match (&sys.update.last_hotfix_id.is_empty(), &sys.update.last_hotfix_date) {
             (false, Some(date)) => format!("{} ({})", sys.update.last_hotfix_id, date),
             (false, None) => sys.update.last_hotfix_id.clone(),
@@ -126,61 +170,152 @@ fn render_html(report: &AuditReport) -> String {
     let win_ok = lic.windows.is_active;
 
     let mut html = String::new();
-    html.push_str("<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>");
-    html.push_str(&esc(&format!("Rapport WinOps — {}", sys.hostname)));
+    html.push_str(&format!(
+        "<!doctype html><html lang=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>",
+        if platform::is_french() { "fr" } else { "en" }
+    ));
+    html.push_str(&esc(&platform::choose(
+        format!("WinOps Audit Report — {}", sys.hostname),
+        format!("Rapport WinOps — {}", sys.hostname),
+    )));
     html.push_str("</title><style>");
     html.push_str(REPORT_CSS);
     html.push_str("</style></head><body><div class=\"page\">");
 
-    html.push_str("<header class=\"top\"><div>");
-    html.push_str("<div class=\"eyebrow\">Rapport d'audit · Livraison de poste</div>");
-    html.push_str(&format!("<h1>Poste {}</h1>", esc(&sys.hostname)));
     html.push_str(&format!(
-        "<p class=\"sub\">Généré le {} · {} · {}</p>",
-        esc(&display_date(&report.generated_at)),
-        esc(&sys.windows_product_name),
-        esc(&sys.build_number)
+        "<header class=\"top\"><div><div class=\"eyebrow\">{}</div>",
+        platform::tr(
+            "Audit report · Workstation delivery",
+            "Rapport d'audit · Livraison de poste"
+        )
     ));
-    html.push_str("</div><div class=\"brand\">WinOps<span>v0.1.0 · audit local</span></div></header><main>");
+    html.push_str(&format!(
+        "<h1>{}</h1>",
+        esc(&platform::choose(
+            format!("Workstation {}", sys.hostname),
+            format!("Poste {}", sys.hostname),
+        ))
+    ));
+    html.push_str(&format!(
+        "<p class=\"sub\">{}</p>",
+        platform::choose(
+            format!(
+                "Generated on {} · {} · {}",
+                esc(&display_date(&report.generated_at)),
+                esc(&sys.windows_product_name),
+                esc(&sys.build_number)
+            ),
+            format!(
+                "Généré le {} · {} · {}",
+                esc(&display_date(&report.generated_at)),
+                esc(&sys.windows_product_name),
+                esc(&sys.build_number)
+            ),
+        )
+    ));
+    html.push_str(&format!(
+        "</div><div class=\"brand\">WinOps<span>{}</span></div></header><main>",
+        platform::tr("v0.1.0 · local audit", "v0.1.0 · audit local")
+    ));
 
     // Synthèse
-    html.push_str("<section><h2>Synthèse</h2><div class=\"grid4\">");
     html.push_str(&format!(
-        "<div class=\"cell\"><div class=\"lbl\">Processeur</div><div class=\"val\">{}</div><div class=\"hint\">{} cœurs · {} threads · {} GHz</div></div>",
-        esc(&hw.cpu.name),
-        hw.cpu.cores,
-        hw.cpu.threads,
-        format!("{:.2}", hw.cpu.max_clock_mhz as f64 / 1000.0).replace('.', ",")
+        "<section><h2>{}</h2><div class=\"grid4\">",
+        platform::tr("Summary", "Synthèse")
     ));
     html.push_str(&format!(
-        "<div class=\"cell\"><div class=\"lbl\">Mémoire</div><div class=\"val\">{}</div><div class=\"hint\">{} MT/s · {} module(s) {}</div></div>",
+        "<div class=\"cell\"><div class=\"lbl\">{}</div><div class=\"val\">{}</div><div class=\"hint\">{}</div></div>",
+        platform::tr("Processor", "Processeur"),
+        esc(&hw.cpu.name),
+        platform::choose(
+            format!(
+                "{} cores · {} threads · {} GHz",
+                hw.cpu.cores,
+                hw.cpu.threads,
+                ghz(hw.cpu.max_clock_mhz)
+            ),
+            format!(
+                "{} cœurs · {} threads · {} GHz",
+                hw.cpu.cores,
+                hw.cpu.threads,
+                ghz(hw.cpu.max_clock_mhz)
+            ),
+        )
+    ));
+    html.push_str(&format!(
+        "<div class=\"cell\"><div class=\"lbl\">{}</div><div class=\"val\">{}</div><div class=\"hint\">{}</div></div>",
+        platform::tr("Memory", "Mémoire"),
         esc(&human_bytes(hw.ram.total_bytes)),
-        hw.ram.speed_mhz,
-        hw.ram.module_count,
-        esc(&hw.ram.memory_type)
+        platform::choose(
+            format!(
+                "{} MT/s · {} module(s) {}",
+                hw.ram.speed_mhz,
+                hw.ram.module_count,
+                esc(&hw.ram.memory_type)
+            ),
+            format!(
+                "{} MT/s · {} module(s) {}",
+                hw.ram.speed_mhz,
+                hw.ram.module_count,
+                esc(&hw.ram.memory_type)
+            ),
+        )
     ));
     let (total_disk, free_disk) = report
         .disks
         .iter()
         .fold((0u64, 0u64), |acc, d| (acc.0 + d.size_bytes, acc.1 + d.free_bytes));
     html.push_str(&format!(
-        "<div class=\"cell\"><div class=\"lbl\">Stockage</div><div class=\"val\">{} libres</div><div class=\"hint\">sur {} · {} % libre</div></div>",
-        esc(&human_bytes(free_disk)),
-        esc(&human_bytes(total_disk)),
-        percent_free(free_disk, total_disk)
+        "<div class=\"cell\"><div class=\"lbl\">{}</div><div class=\"val\">{}</div><div class=\"hint\">{}</div></div>",
+        platform::tr("Storage", "Stockage"),
+        platform::choose(
+            format!("{} free", esc(&human_bytes(free_disk))),
+            format!("{} libres", esc(&human_bytes(free_disk))),
+        ),
+        platform::choose(
+            format!(
+                "of {} · {}% free",
+                esc(&human_bytes(total_disk)),
+                percent_free(free_disk, total_disk)
+            ),
+            format!(
+                "sur {} · {} % libre",
+                esc(&human_bytes(total_disk)),
+                percent_free(free_disk, total_disk)
+            ),
+        )
     ));
     html.push_str(&format!(
-        "<div class=\"cell\"><div class=\"lbl\">Licence Windows</div><div class=\"val {}\">{}</div><div class=\"hint\">{} · clé partielle {}</div></div>",
+        "<div class=\"cell\"><div class=\"lbl\">{}</div><div class=\"val {}\">{}</div><div class=\"hint\">{}</div></div>",
+        platform::tr("Windows license", "Licence Windows"),
         if win_ok { "ok" } else { "err" },
         esc(&lic.windows.status),
-        esc(&lic.windows.channel),
-        esc(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })
+        platform::choose(
+            format!(
+                "{} · partial key {}",
+                esc(&lic.windows.channel),
+                esc(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })
+            ),
+            format!(
+                "{} · clé partielle {}",
+                esc(&lic.windows.channel),
+                esc(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })
+            ),
+        )
     ));
     html.push_str("</div></section>");
 
     // Matériel
-    html.push_str("<section><h2>Matériel</h2><table class=\"kv\"><tbody>");
-    html.push_str(&format!("<tr><td>Processeur</td><td><strong>{}</strong><br><span class=\"muted\">{}</span></td></tr>", esc(&hw.cpu.name), esc(&hw.cpu.manufacturer)));
+    html.push_str(&format!(
+        "<section><h2>{}</h2><table class=\"kv\"><tbody>",
+        platform::tr("Hardware", "Matériel")
+    ));
+    html.push_str(&format!(
+        "<tr><td>{}</td><td><strong>{}</strong><br><span class=\"muted\">{}</span></td></tr>",
+        platform::tr("Processor", "Processeur"),
+        esc(&hw.cpu.name),
+        esc(&hw.cpu.manufacturer)
+    ));
     let mut ram_line = format!(
         "{} · {} MT/s{} · {} module(s)",
         human_bytes(hw.ram.total_bytes),
@@ -200,7 +335,11 @@ fn render_html(report: &AuditReport) -> String {
             .collect();
         ram_line.push_str(&format!("<br><span class=\"mono muted\">{}</span>", esc(&parts.join("  /  "))));
     }
-    html.push_str(&format!("<tr><td>Mémoire</td><td>{}</td></tr>", ram_line));
+    html.push_str(&format!(
+        "<tr><td>{}</td><td>{}</td></tr>",
+        platform::tr("Memory", "Mémoire"),
+        ram_line
+    ));
     for gpu in &hw.gpus {
         let mut line = format!("<strong>{}</strong>", esc(&gpu.name));
         line.push_str(&format!(
@@ -209,13 +348,29 @@ fn render_html(report: &AuditReport) -> String {
             gpu.driver_date.as_ref().map(|d| format!(" · {}", esc(d))).unwrap_or_default(),
             if gpu.vram_bytes > 0 { format!(" · {} VRAM", human_bytes(gpu.vram_bytes)) } else { String::new() }
         ));
-        html.push_str(&format!("<tr><td>Carte graphique</td><td>{}</td></tr>", line));
+        html.push_str(&format!(
+            "<tr><td>{}</td><td>{}</td></tr>",
+            platform::tr("Graphics card", "Carte graphique"),
+            line
+        ));
     }
     html.push_str("</tbody></table>");
 
-    html.push_str("<h3>Disques</h3><table><thead><tr><th>Lecteur</th><th>Volume</th><th>Système</th><th style=\"text-align:right\">Libre</th><th style=\"text-align:right\">Total</th><th style=\"text-align:right\">% libre</th></tr></thead><tbody>");
+    html.push_str(&format!(
+        "<h3>{}</h3><table><thead><tr><th>{}</th><th>{}</th><th>{}</th><th style=\"text-align:right\">{}</th><th style=\"text-align:right\">{}</th><th style=\"text-align:right\">{}</th></tr></thead><tbody>",
+        platform::tr("Disks", "Disques"),
+        platform::tr("Drive", "Lecteur"),
+        platform::tr("Volume", "Volume"),
+        platform::tr("System", "Système"),
+        platform::tr("Free", "Libre"),
+        platform::tr("Total", "Total"),
+        platform::tr("% free", "% libre")
+    ));
     if report.disks.is_empty() {
-        html.push_str("<tr><td colspan=\"6\" class=\"muted\">Aucun disque logique détecté.</td></tr>");
+        html.push_str(&format!(
+            "<tr><td colspan=\"6\" class=\"muted\">{}</td></tr>",
+            platform::tr("No logical drive detected.", "Aucun disque logique détecté.")
+        ));
     }
     for disk in &report.disks {
         html.push_str(&format!(
@@ -231,7 +386,10 @@ fn render_html(report: &AuditReport) -> String {
     html.push_str("</tbody></table></section>");
 
     // Système & licences
-    html.push_str("<section><h2>Système &amp; licences</h2><div class=\"two\"><div><table class=\"kv\"><tbody>");
+    html.push_str(&format!(
+        "<section><h2>{}</h2><div class=\"two\"><div><table class=\"kv\"><tbody>",
+        platform::tr("System &amp; licenses", "Système &amp; licences")
+    ));
     for (label, value) in key_value_rows(report) {
         html.push_str(&format!("<tr><td>{}</td><td>{}</td></tr>", esc(&label), esc(&value)));
     }
@@ -243,9 +401,21 @@ fn render_html(report: &AuditReport) -> String {
         if win_ok { "ok" } else { "err" },
         esc(&lic.windows.status)
     ));
-    html.push_str(&format!("<tr><td>Canal</td><td>{}</td></tr>", esc(&lic.windows.channel)));
-    html.push_str(&format!("<tr><td>Clé partielle</td><td class=\"mono\">{}</td></tr>", esc(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })));
-    html.push_str(&format!("<tr><td>Produit</td><td>{}</td></tr>", esc(&lic.windows.product_name)));
+    html.push_str(&format!(
+        "<tr><td>{}</td><td>{}</td></tr>",
+        platform::tr("Channel", "Canal"),
+        esc(&lic.windows.channel)
+    ));
+    html.push_str(&format!(
+        "<tr><td>{}</td><td class=\"mono\">{}</td></tr>",
+        platform::tr("Partial key", "Clé partielle"),
+        esc(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })
+    ));
+    html.push_str(&format!(
+        "<tr><td>{}</td><td>{}</td></tr>",
+        platform::tr("Product", "Produit"),
+        esc(&lic.windows.product_name)
+    ));
     html.push_str("</tbody></table>");
 
     let office_tone = match lic.office.status.as_str() {
@@ -260,7 +430,11 @@ fn render_html(report: &AuditReport) -> String {
         esc(&lic.office.summary)
     ));
     if lic.office.installed {
-        html.push_str(&format!("<tr><td>Produits</td><td class=\"mono\">{}</td></tr>", esc(&lic.office.product_names.join(", "))));
+        html.push_str(&format!(
+            "<tr><td>{}</td><td class=\"mono\">{}</td></tr>",
+            platform::tr("Products", "Produits"),
+            esc(&lic.office.product_names.join(", "))
+        ));
         html.push_str(&format!(
             "<tr><td>Version</td><td class=\"mono\">{}{}</td></tr>",
             esc(&lic.office.version),
@@ -269,22 +443,58 @@ fn render_html(report: &AuditReport) -> String {
     }
     for entry in &lic.office.licenses {
         html.push_str(&format!(
-            "<tr><td>Licence</td><td>{}<br><span class=\"muted mono\">{} · {} · clé {}</span></td></tr>",
+            "<tr><td>{}</td><td>{}<br><span class=\"muted mono\">{}</span></td></tr>",
+            platform::tr("License", "Licence"),
             esc(&entry.name),
-            esc(&entry.channel),
-            esc(&entry.status),
-            esc(&entry.partial_key)
+            platform::choose(
+                format!(
+                    "{} · {} · key {}",
+                    esc(&entry.channel),
+                    esc(&entry.status),
+                    esc(&entry.partial_key)
+                ),
+                format!(
+                    "{} · {} · clé {}",
+                    esc(&entry.channel),
+                    esc(&entry.status),
+                    esc(&entry.partial_key)
+                ),
+            )
         ));
     }
     html.push_str("</tbody></table></div></div>");
+    let pending_reboot = if sys.update.pending_reboot {
+        platform::tr("yes", "oui")
+    } else {
+        platform::tr("no", "non")
+    };
     html.push_str(&format!(
-        "<p class=\"note\">Windows Update : {} (service {}, démarrage {}). Mise à jour en attente : {}.</p>",
-        esc(&sys.update.status),
-        esc(&sys.update.service_state),
-        esc(&sys.update.start_type),
-        if sys.update.pending_reboot { "oui" } else { "non" }
+        "<p class=\"note\">{}</p>",
+        platform::choose(
+            format!(
+                "Windows Update: {} (service {}, startup {}). Pending update reboot: {}.",
+                esc(&sys.update.status),
+                esc(&sys.update.service_state),
+                esc(&sys.update.start_type),
+                pending_reboot
+            ),
+            format!(
+                "Windows Update : {} (service {}, démarrage {}). Mise à jour en attente : {}.",
+                esc(&sys.update.status),
+                esc(&sys.update.service_state),
+                esc(&sys.update.start_type),
+                pending_reboot
+            ),
+        )
     ));
-    html.push_str("</section></main><footer><span>WinOps v0.1.0 — audit généré localement, aucune donnée envoyée.</span><span>Rapport HTML autonome</span></footer></div></body></html>");
+    html.push_str(&format!(
+        "</section></main><footer><span>{}</span><span>{}</span></footer></div></body></html>",
+        platform::tr(
+            "WinOps v0.1.0 — audit generated locally, no data sent.",
+            "WinOps v0.1.0 — audit généré localement, aucune donnée envoyée."
+        ),
+        platform::tr("Standalone HTML report", "Rapport HTML autonome")
+    ));
     html
 }
 
@@ -298,39 +508,160 @@ fn render_markdown(report: &AuditReport) -> String {
         .fold((0u64, 0u64), |acc, d| (acc.0 + d.size_bytes, acc.1 + d.free_bytes));
 
     let mut md_out = String::new();
-    md_out.push_str(&format!("# Rapport d'audit WinOps — Poste {}\n\n", md(&sys.hostname)));
-    md_out.push_str(&format!(
-        "- **Généré le** : {}\n- **Système** : {} ({})\n- **Build** : `{}`\n- **Architecture** : {}\n\n",
-        display_date(&report.generated_at),
-        md(&sys.windows_product_name),
-        md(&sys.windows_version),
-        md(&sys.build_number),
-        md(&sys.architecture)
+    md_out.push_str(&platform::choose(
+        format!(
+            "# WinOps Audit Report — Workstation {}\n\n",
+            md(&sys.hostname)
+        ),
+        format!("# Rapport d'audit WinOps — Poste {}\n\n", md(&sys.hostname)),
+    ));
+    md_out.push_str(&platform::choose(
+        format!(
+            "- **Generated on**: {}\n- **System**: {} ({})\n- **Build**: `{}`\n- **Architecture**: {}\n\n",
+            display_date(&report.generated_at),
+            md(&sys.windows_product_name),
+            md(&sys.windows_version),
+            md(&sys.build_number),
+            md(&sys.architecture)
+        ),
+        format!(
+            "- **Généré le** : {}\n- **Système** : {} ({})\n- **Build** : `{}`\n- **Architecture** : {}\n\n",
+            display_date(&report.generated_at),
+            md(&sys.windows_product_name),
+            md(&sys.windows_version),
+            md(&sys.build_number),
+            md(&sys.architecture)
+        ),
     ));
 
-    md_out.push_str("## Synthèse\n\n");
-    md_out.push_str("| Élément | Valeur |\n| --- | --- |\n");
-    md_out.push_str(&format!("| Processeur | {} ({} cœurs / {} threads, {} GHz) |\n", md(&hw.cpu.name), hw.cpu.cores, hw.cpu.threads, format!("{:.2}", hw.cpu.max_clock_mhz as f64 / 1000.0).replace('.', ",")));
-    md_out.push_str(&format!("| Mémoire | {} · {} MT/s {} · {} module(s) |\n", human_bytes(hw.ram.total_bytes), hw.ram.speed_mhz, md(&hw.ram.memory_type), hw.ram.module_count));
-    md_out.push_str(&format!("| Stockage | {} libres sur {} ({} %) |\n", human_bytes(free_disk), human_bytes(total_disk), percent_free(free_disk, total_disk)));
-    md_out.push_str(&format!("| Licence Windows | {} · {} · clé partielle `{}` |\n\n", md(&lic.windows.status), md(&lic.windows.channel), md(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })));
+    md_out.push_str(&format!(
+        "## {}\n\n",
+        platform::tr("Summary", "Synthèse")
+    ));
+    md_out.push_str(&format!(
+        "| {} | {} |\n| --- | --- |\n",
+        platform::tr("Item", "Élément"),
+        platform::tr("Value", "Valeur")
+    ));
+    let cpu_value = platform::choose(
+        format!(
+            "{} ({} cores / {} threads, {} GHz)",
+            md(&hw.cpu.name),
+            hw.cpu.cores,
+            hw.cpu.threads,
+            ghz(hw.cpu.max_clock_mhz)
+        ),
+        format!(
+            "{} ({} cœurs / {} threads, {} GHz)",
+            md(&hw.cpu.name),
+            hw.cpu.cores,
+            hw.cpu.threads,
+            ghz(hw.cpu.max_clock_mhz)
+        ),
+    );
+    md_out.push_str(&format!(
+        "| {} | {} |\n",
+        platform::tr("Processor", "Processeur"),
+        cpu_value
+    ));
+    md_out.push_str(&format!(
+        "| {} | {} · {} MT/s {} · {} module(s) |\n",
+        platform::tr("Memory", "Mémoire"),
+        human_bytes(hw.ram.total_bytes),
+        hw.ram.speed_mhz,
+        md(&hw.ram.memory_type),
+        hw.ram.module_count
+    ));
+    let storage_value = platform::choose(
+        format!(
+            "{} free of {} ({}%)",
+            human_bytes(free_disk),
+            human_bytes(total_disk),
+            percent_free(free_disk, total_disk)
+        ),
+        format!(
+            "{} libres sur {} ({} %)",
+            human_bytes(free_disk),
+            human_bytes(total_disk),
+            percent_free(free_disk, total_disk)
+        ),
+    );
+    md_out.push_str(&format!(
+        "| {} | {} |\n",
+        platform::tr("Storage", "Stockage"),
+        storage_value
+    ));
+    let license_value = platform::choose(
+        format!(
+            "{} · {} · partial key `{}`",
+            md(&lic.windows.status),
+            md(&lic.windows.channel),
+            md(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })
+        ),
+        format!(
+            "{} · {} · clé partielle `{}`",
+            md(&lic.windows.status),
+            md(&lic.windows.channel),
+            md(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })
+        ),
+    );
+    md_out.push_str(&format!(
+        "| {} | {} |\n\n",
+        platform::tr("Windows license", "Licence Windows"),
+        license_value
+    ));
 
-    md_out.push_str("## Matériel\n\n");
-    md_out.push_str(&format!("- **CPU** : {} — {}\n", md(&hw.cpu.name), md(&hw.cpu.manufacturer)));
-    md_out.push_str(&format!("- **RAM** : {} · {} MT/s · {} · {} module(s)\n", human_bytes(hw.ram.total_bytes), hw.ram.speed_mhz, md(&hw.ram.memory_type), hw.ram.module_count));
+    md_out.push_str(&format!(
+        "## {}\n\n",
+        platform::tr("Hardware", "Matériel")
+    ));
+    md_out.push_str(&md_item(
+        "",
+        "CPU",
+        &format!("{} — {}", md(&hw.cpu.name), md(&hw.cpu.manufacturer)),
+    ));
+    md_out.push_str(&md_item(
+        "",
+        "RAM",
+        &format!(
+            "{} · {} MT/s · {} · {} module(s)",
+            human_bytes(hw.ram.total_bytes),
+            hw.ram.speed_mhz,
+            md(&hw.ram.memory_type),
+            hw.ram.module_count
+        ),
+    ));
     for module in &hw.ram.modules {
-        md_out.push_str(&format!("  - {} · {} · {}\n", human_bytes(module.capacity_bytes), md(&module.manufacturer), md(&module.part_number)));
-    }
-    for gpu in &hw.gpus {
         md_out.push_str(&format!(
-            "- **GPU** : {} — driver `{}`{} · {}\n",
-            md(&gpu.name),
-            md(&gpu.driver_version),
-            gpu.driver_date.as_ref().map(|d| format!(" ({})", md(d))).unwrap_or_default(),
-            human_bytes(gpu.vram_bytes)
+            "  - {} · {} · {}\n",
+            human_bytes(module.capacity_bytes),
+            md(&module.manufacturer),
+            md(&module.part_number)
         ));
     }
-    md_out.push_str("\n### Disques\n\n| Lecteur | Volume | Système | Libre | Total | % libre |\n| --- | --- | --- | ---: | ---: | ---: |\n");
+    for gpu in &hw.gpus {
+        md_out.push_str(&md_item(
+            "",
+            "GPU",
+            &format!(
+                "{} — driver `{}`{} · {}",
+                md(&gpu.name),
+                md(&gpu.driver_version),
+                gpu.driver_date.as_ref().map(|d| format!(" ({})", md(d))).unwrap_or_default(),
+                human_bytes(gpu.vram_bytes)
+            ),
+        ));
+    }
+    md_out.push_str(&format!(
+        "\n### {}\n\n| {} | {} | {} | {} | {} | {} |\n| --- | --- | --- | ---: | ---: | ---: |\n",
+        platform::tr("Disks", "Disques"),
+        platform::tr("Drive", "Lecteur"),
+        platform::tr("Volume", "Volume"),
+        platform::tr("System", "Système"),
+        platform::tr("Free", "Libre"),
+        platform::tr("Total", "Total"),
+        platform::tr("% free", "% libre")
+    ));
     for disk in &report.disks {
         md_out.push_str(&format!(
             "| `{}` | {} | {} | {} | {} | {} % |\n",
@@ -346,28 +677,101 @@ fn render_markdown(report: &AuditReport) -> String {
         md_out.push_str("| — | — | — | — | — | — |\n");
     }
 
-    md_out.push_str("\n## Système\n\n");
-    for (label, value) in key_value_rows(report) {
-        md_out.push_str(&format!("- **{}** : {}\n", md(&label), md(&value)));
-    }
     md_out.push_str(&format!(
-        "- **Windows Update** : service `{}` ({}), redémarrage en attente : {}\n\n",
-        md(&sys.update.service_state),
-        md(&sys.update.start_type),
-        if sys.update.pending_reboot { "oui" } else { "non" }
+        "\n## {}\n\n",
+        platform::tr("System", "Système")
     ));
+    for (label, value) in key_value_rows(report) {
+        md_out.push_str(&md_item("", &label, &md(&value)));
+    }
+    let pending_reboot = if sys.update.pending_reboot {
+        platform::tr("yes", "oui")
+    } else {
+        platform::tr("no", "non")
+    };
+    let update_value = platform::choose(
+        format!(
+            "service `{}` ({}), pending reboot: {}",
+            md(&sys.update.service_state),
+            md(&sys.update.start_type),
+            pending_reboot
+        ),
+        format!(
+            "service `{}` ({}), redémarrage en attente : {}",
+            md(&sys.update.service_state),
+            md(&sys.update.start_type),
+            pending_reboot
+        ),
+    );
+    md_out.push_str(&md_item("", "Windows Update", &update_value));
+    md_out.push('\n');
 
-    md_out.push_str("## Licences\n\n");
-    md_out.push_str(&format!("- **Windows** : {} ({}) — canal {}, clé partielle `{}`\n", md(&lic.windows.status), md(&lic.windows.product_name), md(&lic.windows.channel), md(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })));
-    md_out.push_str(&format!("- **Office** : {}\n", md(&lic.office.summary)));
+    md_out.push_str(&format!(
+        "## {}\n\n",
+        platform::tr("Licenses", "Licences")
+    ));
+    let windows_value = platform::choose(
+        format!(
+            "{} ({}) — channel {}, partial key `{}`",
+            md(&lic.windows.status),
+            md(&lic.windows.product_name),
+            md(&lic.windows.channel),
+            md(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })
+        ),
+        format!(
+            "{} ({}) — canal {}, clé partielle `{}`",
+            md(&lic.windows.status),
+            md(&lic.windows.product_name),
+            md(&lic.windows.channel),
+            md(if lic.windows.partial_key.is_empty() { "—" } else { &lic.windows.partial_key })
+        ),
+    );
+    md_out.push_str(&md_item("", "Windows", &windows_value));
+    md_out.push_str(&md_item("", "Office", &md(&lic.office.summary)));
     if lic.office.installed {
-        md_out.push_str(&format!("  - Produits : {}\n", md(&lic.office.product_names.join(", "))));
-        md_out.push_str(&format!("  - Version : `{}`{}\n", md(&lic.office.version), if lic.office.platform.is_empty() { String::new() } else { format!(" ({})", md(&lic.office.platform)) }));
+        md_out.push_str(&platform::choose(
+            format!("  - Products: {}\n", md(&lic.office.product_names.join(", "))),
+            format!("  - Produits : {}\n", md(&lic.office.product_names.join(", "))),
+        ));
+        let version_value = format!(
+            "`{}`{}",
+            md(&lic.office.version),
+            if lic.office.platform.is_empty() {
+                String::new()
+            } else {
+                format!(" ({})", md(&lic.office.platform))
+            }
+        );
+        md_out.push_str(&platform::choose(
+            format!("  - Version: {version_value}\n"),
+            format!("  - Version : {version_value}\n"),
+        ));
     }
     for entry in &lic.office.licenses {
-        md_out.push_str(&format!("  - {} — {} · {} · clé `{}`\n", md(&entry.name), md(&entry.channel), md(&entry.status), md(&entry.partial_key)));
+        md_out.push_str(&platform::choose(
+            format!(
+                "  - {} — {} · {} · key `{}`\n",
+                md(&entry.name),
+                md(&entry.channel),
+                md(&entry.status),
+                md(&entry.partial_key)
+            ),
+            format!(
+                "  - {} — {} · {} · clé `{}`\n",
+                md(&entry.name),
+                md(&entry.channel),
+                md(&entry.status),
+                md(&entry.partial_key)
+            ),
+        ));
     }
-    md_out.push_str("\n---\n\n_Généré localement par WinOps v0.1.0 — aucune donnée envoyée._\n");
+    md_out.push_str(&format!(
+        "\n---\n\n_{}\n",
+        platform::tr(
+            "Generated locally by WinOps v0.1.0 — no data sent.",
+            "Généré localement par WinOps v0.1.0 — aucune donnée envoyée."
+        )
+    ));
     md_out
 }
 
@@ -392,33 +796,70 @@ fn sanitize_file_stem(input: &str, fallback: &str) -> String {
 pub fn export_audit_report(state: &AppState, format: &str, report: &AuditReport) -> Result<OperationResult, String> {
     let normalized = format.trim().to_ascii_lowercase();
     if !matches!(normalized.as_str(), "html" | "markdown" | "md") {
-        return Err(format!("Format de rapport non supporté : {format}"));
+        return Err(platform::choose(
+            format!("Unsupported report format: {format}"),
+            format!("Format de rapport non supporté : {format}"),
+        ));
     }
     let docs = platform::documents_dir(&state.data_dir);
     let dir: PathBuf = docs.join("WinOps").join("Reports");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Impossible de créer {} : {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| {
+        platform::choose(
+            format!("Unable to create {}: {e}", dir.display()),
+            format!("Impossible de créer {} : {e}", dir.display()),
+        )
+    })?;
 
     let is_html = normalized == "html";
     let extension = if is_html { "html" } else { "md" };
-    let filename = format!("winops-rapport-{}-{}.{}", sanitize_file_stem(&report.system.hostname, "poste"), platform::file_stamp(), extension);
+    let fallback = platform::tr("workstation", "poste");
+    let filename = format!(
+        "winops-report-{}-{}.{}",
+        sanitize_file_stem(&report.system.hostname, &fallback),
+        platform::file_stamp(),
+        extension
+    );
     let path = dir.join(filename);
     let content = if is_html { render_html(report) } else { render_markdown(report) };
-    std::fs::write(&path, content.as_bytes()).map_err(|e| format!("Écriture du rapport impossible : {e}"))?;
+    std::fs::write(&path, content.as_bytes()).map_err(|e| {
+        platform::choose(
+            format!("Could not write report: {e}"),
+            format!("Écriture du rapport impossible : {e}"),
+        )
+    })?;
 
+    let format_label = if is_html { "HTML" } else { "Markdown" };
     let mut result = OperationResult::success(
-        "Rapport exporté",
-        format!(
-            "Rapport {} généré pour le poste {}.",
-            if is_html { "HTML" } else { "Markdown" },
-            report.system.hostname
+        &platform::tr("Report exported", "Rapport exporté"),
+        platform::choose(
+            format!(
+                "{format_label} report generated for workstation {}.",
+                report.system.hostname
+            ),
+            format!(
+                "Rapport {format_label} généré pour le poste {}.",
+                report.system.hostname
+            ),
         ),
     );
     result.path = Some(path.to_string_lossy().to_string());
-    result.details.push(format!(
-        "{} octets · {}",
-        content.len(),
-        if is_html { "document HTML autonome, prêt à imprimer" } else { "Markdown lisible et versionnable" }
-    ));
+    result.details.push(if is_html {
+        platform::choose(
+            format!(
+                "{} bytes · standalone HTML document, ready to print",
+                content.len()
+            ),
+            format!(
+                "{} octets · document HTML autonome, prêt à imprimer",
+                content.len()
+            ),
+        )
+    } else {
+        platform::choose(
+            format!("{} bytes · readable, versionable Markdown", content.len()),
+            format!("{} octets · Markdown lisible et versionnable", content.len()),
+        )
+    });
     Ok(result)
 }
 
@@ -445,12 +886,20 @@ pub fn export_selection(
         }
     }
     if !unknown.is_empty() {
-        return Err(format!("Applications hors catalogue : {}", unknown.join(", ")));
+        return Err(platform::choose(
+            format!("Applications not in catalog: {}", unknown.join(", ")),
+            format!("Applications hors catalogue : {}", unknown.join(", ")),
+        ));
     }
 
     let docs = platform::documents_dir(&state.data_dir);
     let dir = docs.join("WinOps").join("Exports");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Impossible de créer {} : {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| {
+        platform::choose(
+            format!("Unable to create {}: {e}", dir.display()),
+            format!("Impossible de créer {} : {e}", dir.display()),
+        )
+    })?;
     let stem = sanitize_file_stem(&name, "selection");
     let path = dir.join(format!("{stem}.json"));
 
@@ -462,11 +911,19 @@ pub fn export_selection(
     });
     let mut content = serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?;
     content.push('\n');
-    std::fs::write(&path, content.as_bytes()).map_err(|e| format!("Écriture de l'export impossible : {e}"))?;
+    std::fs::write(&path, content.as_bytes()).map_err(|e| {
+        platform::choose(
+            format!("Could not write export: {e}"),
+            format!("Écriture de l'export impossible : {e}"),
+        )
+    })?;
 
     let mut result = OperationResult::success(
-        "Sélection exportée",
-        format!("{} application(s) exportée(s) en JSON.", packages.len()),
+        &platform::tr("Selection exported", "Sélection exportée"),
+        platform::choose(
+            format!("{} application(s) exported to JSON.", packages.len()),
+            format!("{} application(s) exportée(s) en JSON.", packages.len()),
+        ),
     );
     result.path = Some(path.to_string_lossy().to_string());
     result.data = Some(payload);
@@ -484,8 +941,12 @@ mod tests {
 
     #[test]
     fn formats_bytes() {
-        assert_eq!(human_bytes(32 * 1024 * 1024 * 1024), "32 Go");
-        assert_eq!(human_bytes(1536 * 1024 * 1024), "1,50 Go");
+        assert_eq!(human_bytes_for(32 * 1024 * 1024 * 1024, false), "32 GB");
+        assert_eq!(human_bytes_for(1536 * 1024 * 1024, false), "1.50 GB");
+        assert_eq!(human_bytes_for(32 * 1024 * 1024 * 1024, true), "32 Go");
+        assert_eq!(human_bytes_for(1536 * 1024 * 1024, true), "1,50 Go");
+        assert_eq!(human_bytes_for(512, false), "512 B");
+        assert_eq!(human_bytes_for(512, true), "512 o");
     }
 
     #[test]

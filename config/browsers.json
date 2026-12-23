@@ -4,7 +4,7 @@
     {
       "id": "ublock-origin",
       "name": "uBlock Origin",
-      "description": "Bloqueur de publicités, de traqueurs et de contenus indésirables, léger sur CPU et mémoire.",
+      "description": "Lightweight ad, tracker and unwanted content blocker with low CPU and memory usage.",
       "firefox": {
         "id": "uBlock0@raymondhill.net",
         "url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
@@ -12,12 +12,13 @@
       "chromium": {
         "id": "cjpalhdlnbpafiamejdnhcphjbkeiagm",
         "updateUrl": "https://clients2.google.com/service/update2/crx"
-      }
+      },
+      "descriptionFr": "Bloqueur de publicités, de traqueurs et de contenus indésirables, léger sur CPU et mémoire."
     },
     {
       "id": "bitwarden",
       "name": "Bitwarden",
-      "description": "Gestionnaire de mots de passe open source, synchronisation chiffrée entre appareils.",
+      "description": "Open-source password manager with encrypted sync across devices.",
       "firefox": {
         "id": "{446900e4-71c2-419f-a6a7-df9c091e268b}",
         "url": "https://addons.mozilla.org/firefox/downloads/latest/bitwarden-password-manager/latest.xpi"
@@ -25,7 +26,8 @@
       "chromium": {
         "id": "nngceckbapebfimnlniiiahkandclblb",
         "updateUrl": "https://clients2.google.com/service/update2/crx"
-      }
+      },
+      "descriptionFr": "Gestionnaire de mots de passe open source, synchronisation chiffrée entre appareils."
     }
   ]
 }

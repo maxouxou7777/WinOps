@@ -2,11 +2,41 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-23",
   "categories": [
-    { "id": "Browsers", "label": "Navigateurs", "description": "Web et messagerie" },
-    { "id": "Dev", "label": "Développement", "description": "Éditeurs, runtimes et outils" },
-    { "id": "Utils", "label": "Utilitaires", "description": "Système, réseau et gaming" },
-    { "id": "Media", "label": "Média", "description": "Audio, vidéo et images" },
-    { "id": "Office", "label": "Bureautique", "description": "Documents et collaboration" }
+    {
+      "id": "Browsers",
+      "label": "Browsers",
+      "description": "Web & email",
+      "labelFr": "Navigateurs",
+      "descriptionFr": "Web et messagerie"
+    },
+    {
+      "id": "Dev",
+      "label": "Development",
+      "description": "Editors, runtimes & tools",
+      "labelFr": "Développement",
+      "descriptionFr": "Éditeurs, runtimes et outils"
+    },
+    {
+      "id": "Utils",
+      "label": "Utilities",
+      "description": "System, network & gaming",
+      "labelFr": "Utilitaires",
+      "descriptionFr": "Système, réseau et gaming"
+    },
+    {
+      "id": "Media",
+      "label": "Media",
+      "description": "Audio, video & images",
+      "labelFr": "Média",
+      "descriptionFr": "Audio, vidéo et images"
+    },
+    {
+      "id": "Office",
+      "label": "Office",
+      "description": "Documents & collaboration",
+      "labelFr": "Bureautique",
+      "descriptionFr": "Documents et collaboration"
+    }
   ],
   "apps": [
     {
@@ -14,360 +44,529 @@
       "name": "Mozilla Firefox",
       "publisher": "Mozilla",
       "category": "Browsers",
-      "description": "Navigateur web libre, rapide et respectueux de la vie privée.",
-      "tags": ["web", "privacy", "recommended"],
-      "recommended": true
+      "description": "Free, fast web browser focused on privacy.",
+      "tags": [
+        "web",
+        "privacy",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Navigateur web libre, rapide et respectueux de la vie privée."
     },
     {
       "id": "Google.Chrome",
       "name": "Google Chrome",
       "publisher": "Google",
       "category": "Browsers",
-      "description": "Navigateur Chromium de Google, synchronisation des profils.",
-      "tags": ["web", "chromium"],
-      "recommended": false
+      "description": "Google's Chromium browser with profile sync.",
+      "tags": [
+        "web",
+        "chromium"
+      ],
+      "recommended": false,
+      "descriptionFr": "Navigateur Chromium de Google, synchronisation des profils."
     },
     {
       "id": "Brave.Brave",
       "name": "Brave Browser",
       "publisher": "Brave Software",
       "category": "Browsers",
-      "description": "Navigateur Chromium avec blocage des traceurs intégré.",
-      "tags": ["web", "privacy", "chromium"],
-      "recommended": false
+      "description": "Chromium browser with built-in tracker blocking.",
+      "tags": [
+        "web",
+        "privacy",
+        "chromium"
+      ],
+      "recommended": false,
+      "descriptionFr": "Navigateur Chromium avec blocage des traceurs intégré."
     },
     {
       "id": "Microsoft.Edge",
       "name": "Microsoft Edge",
       "publisher": "Microsoft",
       "category": "Browsers",
-      "description": "Navigateur Chromium intégré à Windows.",
-      "tags": ["web", "chromium"],
-      "recommended": false
+      "description": "Chromium browser built into Windows.",
+      "tags": [
+        "web",
+        "chromium"
+      ],
+      "recommended": false,
+      "descriptionFr": "Navigateur Chromium intégré à Windows."
     },
     {
       "id": "Vivaldi.Vivaldi",
       "name": "Vivaldi",
       "publisher": "Vivaldi Technologies",
       "category": "Browsers",
-      "description": "Navigateur Chromium hautement personnalisable.",
-      "tags": ["web", "chromium"],
-      "recommended": false
+      "description": "Highly customizable Chromium browser.",
+      "tags": [
+        "web",
+        "chromium"
+      ],
+      "recommended": false,
+      "descriptionFr": "Navigateur Chromium hautement personnalisable."
     },
     {
       "id": "Mozilla.Thunderbird",
       "name": "Mozilla Thunderbird",
       "publisher": "Mozilla",
       "category": "Browsers",
-      "description": "Client de messagerie et de calendrier open source.",
-      "tags": ["mail", "calendrier"],
-      "recommended": true
+      "description": "Open-source email and calendar client.",
+      "tags": [
+        "mail",
+        "calendar"
+      ],
+      "recommended": true,
+      "descriptionFr": "Client de messagerie et de calendrier open source."
     },
     {
       "id": "Microsoft.VisualStudioCode",
       "name": "Visual Studio Code",
       "publisher": "Microsoft",
       "category": "Dev",
-      "description": "Éditeur de code source extensible et léger.",
-      "tags": ["ide", "éditeur", "recommended"],
-      "recommended": true
+      "description": "Extensible, lightweight source code editor.",
+      "tags": [
+        "ide",
+        "editor",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Éditeur de code source extensible et léger."
     },
     {
       "id": "Git.Git",
       "name": "Git for Windows",
       "publisher": "Git Development Community",
       "category": "Dev",
-      "description": "Contrôle de version distribué et Git Bash.",
-      "tags": ["vcs", "cli", "recommended"],
-      "recommended": true
+      "description": "Distributed version control and Git Bash.",
+      "tags": [
+        "vcs",
+        "cli",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Contrôle de version distribué et Git Bash."
     },
     {
       "id": "OpenJS.NodeJS.LTS",
       "name": "Node.js LTS",
       "publisher": "OpenJS Foundation",
       "category": "Dev",
-      "description": "Runtime JavaScript et gestionnaire de paquets npm.",
-      "tags": ["javascript", "runtime"],
-      "recommended": false
+      "description": "JavaScript runtime and npm package manager.",
+      "tags": [
+        "javascript",
+        "runtime"
+      ],
+      "recommended": false,
+      "descriptionFr": "Runtime JavaScript et gestionnaire de paquets npm."
     },
     {
       "id": "Python.Python.3.12",
       "name": "Python 3.12",
       "publisher": "Python Software Foundation",
       "category": "Dev",
-      "description": "Interpréteur Python et pip pour Windows.",
-      "tags": ["python", "runtime"],
-      "recommended": false
+      "description": "Python interpreter and pip for Windows.",
+      "tags": [
+        "python",
+        "runtime"
+      ],
+      "recommended": false,
+      "descriptionFr": "Interpréteur Python et pip pour Windows."
     },
     {
       "id": "Rustlang.Rustup",
       "name": "Rustup",
       "publisher": "Rust Foundation",
       "category": "Dev",
-      "description": "Installeur et gestionnaire de chaînes d'outils Rust.",
-      "tags": ["rust", "compilateur"],
-      "recommended": false
+      "description": "Rust toolchain installer and manager.",
+      "tags": [
+        "rust",
+        "compiler"
+      ],
+      "recommended": false,
+      "descriptionFr": "Installeur et gestionnaire de chaînes d'outils Rust."
     },
     {
       "id": "GitHub.cli",
       "name": "GitHub CLI",
       "publisher": "GitHub",
       "category": "Dev",
-      "description": "Commandes GitHub (gh) directement dans le terminal.",
-      "tags": ["git", "cli"],
-      "recommended": false
+      "description": "GitHub commands (gh) right in the terminal.",
+      "tags": [
+        "git",
+        "cli"
+      ],
+      "recommended": false,
+      "descriptionFr": "Commandes GitHub (gh) directement dans le terminal."
     },
     {
       "id": "Microsoft.PowerShell",
       "name": "PowerShell 7",
       "publisher": "Microsoft",
       "category": "Dev",
-      "description": "Shell multiplateforme moderne et scriptable.",
-      "tags": ["shell", "cli"],
-      "recommended": false
+      "description": "Modern cross-platform shell and scripting language.",
+      "tags": [
+        "shell",
+        "cli"
+      ],
+      "recommended": false,
+      "descriptionFr": "Shell multiplateforme moderne et scriptable."
     },
     {
       "id": "Microsoft.WindowsTerminal",
       "name": "Windows Terminal",
       "publisher": "Microsoft",
       "category": "Dev",
-      "description": "Terminal moderne à onglets pour PowerShell, WSL et CMD.",
-      "tags": ["terminal", "shell", "recommended"],
-      "recommended": true
+      "description": "Modern tabbed terminal for PowerShell, WSL and CMD.",
+      "tags": [
+        "terminal",
+        "shell",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Terminal moderne à onglets pour PowerShell, WSL et CMD."
     },
     {
       "id": "Postman.Postman",
       "name": "Postman",
       "publisher": "Postman",
       "category": "Dev",
-      "description": "Conception, test et documentation d'API.",
-      "tags": ["api", "http"],
-      "recommended": false
+      "description": "API design, testing and documentation.",
+      "tags": [
+        "api",
+        "http"
+      ],
+      "recommended": false,
+      "descriptionFr": "Conception, test et documentation d'API."
     },
     {
       "id": "Docker.DockerDesktop",
       "name": "Docker Desktop",
       "publisher": "Docker",
       "category": "Dev",
-      "description": "Conteneurs Linux et Windows (nécessite WSL 2 ou Hyper-V).",
-      "tags": ["conteneurs", "wsl"],
-      "recommended": false
+      "description": "Linux and Windows containers (requires WSL 2 or Hyper-V).",
+      "tags": [
+        "containers",
+        "wsl"
+      ],
+      "recommended": false,
+      "descriptionFr": "Conteneurs Linux et Windows (nécessite WSL 2 ou Hyper-V)."
     },
     {
       "id": "7zip.7zip",
       "name": "7-Zip",
       "publisher": "Igor Pavlov",
       "category": "Utils",
-      "description": "Archiveur léger supportant 7z, ZIP, RAR et bien d'autres.",
-      "tags": ["archive", "compression", "recommended"],
-      "recommended": true
+      "description": "Lightweight archiver supporting 7z, ZIP, RAR and more.",
+      "tags": [
+        "archive",
+        "compression",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Archiveur léger supportant 7z, ZIP, RAR et bien d'autres."
     },
     {
       "id": "Notepad++.Notepad++",
       "name": "Notepad++",
       "publisher": "Don Ho",
       "category": "Utils",
-      "description": "Éditeur de texte léger avec coloration syntaxique.",
-      "tags": ["texte", "éditeur"],
-      "recommended": false
+      "description": "Lightweight text editor with syntax highlighting.",
+      "tags": [
+        "text",
+        "editor"
+      ],
+      "recommended": false,
+      "descriptionFr": "Éditeur de texte léger avec coloration syntaxique."
     },
     {
       "id": "Microsoft.PowerToys",
       "name": "Microsoft PowerToys",
       "publisher": "Microsoft",
       "category": "Utils",
-      "description": "Utilitaires avancés : PowerRename, FancyZones, Run, Awake…",
-      "tags": ["productivité", "windows", "recommended"],
-      "recommended": true
+      "description": "Advanced utilities: PowerRename, FancyZones, Run, Awake…",
+      "tags": [
+        "productivity",
+        "windows",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Utilitaires avancés : PowerRename, FancyZones, Run, Awake…"
     },
     {
       "id": "Bitwarden.Bitwarden",
       "name": "Bitwarden",
       "publisher": "Bitwarden",
       "category": "Utils",
-      "description": "Gestionnaire de mots de passe open source et synchronisé.",
-      "tags": ["sécurité", "mots de passe", "recommended"],
-      "recommended": true
+      "description": "Open-source, synced password manager.",
+      "tags": [
+        "security",
+        "passwords",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Gestionnaire de mots de passe open source et synchronisé."
     },
     {
       "id": "voidtools.Everything",
       "name": "Everything",
       "publisher": "voidtools",
       "category": "Utils",
-      "description": "Recherche instantanée de fichiers par nom sur tous les disques.",
-      "tags": ["recherche", "fichiers"],
-      "recommended": false
+      "description": "Instant file search by name across all drives.",
+      "tags": [
+        "search",
+        "files"
+      ],
+      "recommended": false,
+      "descriptionFr": "Recherche instantanée de fichiers par nom sur tous les disques."
     },
     {
       "id": "ShareX.ShareX",
       "name": "ShareX",
       "publisher": "ShareX Team",
       "category": "Utils",
-      "description": "Capture d'écran, enregistrement et partage automatisé.",
-      "tags": ["capture", "productivité"],
-      "recommended": false
+      "description": "Screen capture, recording and automated sharing.",
+      "tags": [
+        "capture",
+        "productivity"
+      ],
+      "recommended": false,
+      "descriptionFr": "Capture d'écran, enregistrement et partage automatisé."
     },
     {
       "id": "Rufus.Rufus",
       "name": "Rufus",
       "publisher": "Pete Batard",
       "category": "Utils",
-      "description": "Création de clés USB bootables Windows et Linux.",
-      "tags": ["usb", "boot"],
-      "recommended": false
+      "description": "Create bootable Windows and Linux USB drives.",
+      "tags": [
+        "usb",
+        "boot"
+      ],
+      "recommended": false,
+      "descriptionFr": "Création de clés USB bootables Windows et Linux."
     },
     {
       "id": "Wireshark.Wireshark",
       "name": "Wireshark",
       "publisher": "Wireshark Foundation",
       "category": "Utils",
-      "description": "Analyse et capture de paquets réseau.",
-      "tags": ["réseau", "diagnostic"],
-      "recommended": false
+      "description": "Network packet capture and analysis.",
+      "tags": [
+        "network",
+        "diagnostics"
+      ],
+      "recommended": false,
+      "descriptionFr": "Analyse et capture de paquets réseau."
     },
     {
       "id": "PuTTY.PuTTY",
       "name": "PuTTY",
       "publisher": "Simon Tatham",
       "category": "Utils",
-      "description": "Client SSH, Telnet et série minimaliste.",
-      "tags": ["ssh", "réseau"],
-      "recommended": false
+      "description": "Minimal SSH, Telnet and serial client.",
+      "tags": [
+        "ssh",
+        "network"
+      ],
+      "recommended": false,
+      "descriptionFr": "Client SSH, Telnet et série minimaliste."
     },
     {
       "id": "Discord.Discord",
       "name": "Discord",
       "publisher": "Discord Inc.",
       "category": "Utils",
-      "description": "Messagerie vocale, vidéo et communautés de joueurs.",
-      "tags": ["gaming", "communication"],
-      "recommended": false
+      "description": "Voice, video and community chat for gamers.",
+      "tags": [
+        "gaming",
+        "communication"
+      ],
+      "recommended": false,
+      "descriptionFr": "Messagerie vocale, vidéo et communautés de joueurs."
     },
     {
       "id": "Valve.Steam",
       "name": "Steam",
       "publisher": "Valve Corporation",
       "category": "Utils",
-      "description": "Boutique et bibliothèque de jeux PC.",
-      "tags": ["gaming", "jeux"],
-      "recommended": false
+      "description": "PC game store and library.",
+      "tags": [
+        "gaming",
+        "games"
+      ],
+      "recommended": false,
+      "descriptionFr": "Boutique et bibliothèque de jeux PC."
     },
     {
       "id": "EpicGames.EpicGamesLauncher",
       "name": "Epic Games Launcher",
       "publisher": "Epic Games",
       "category": "Utils",
-      "description": "Boutique et lanceur de jeux Epic Games.",
-      "tags": ["gaming", "jeux"],
-      "recommended": false
+      "description": "Epic Games store and launcher.",
+      "tags": [
+        "gaming",
+        "games"
+      ],
+      "recommended": false,
+      "descriptionFr": "Boutique et lanceur de jeux Epic Games."
     },
     {
       "id": "VideoLAN.VLC",
       "name": "VLC media player",
       "publisher": "VideoLAN",
       "category": "Media",
-      "description": "Lecteur multimédia universel, presque tous les codecs.",
-      "tags": ["vidéo", "audio", "recommended"],
-      "recommended": true
+      "description": "Universal media player for almost every codec.",
+      "tags": [
+        "video",
+        "audio",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Lecteur multimédia universel, presque tous les codecs."
     },
     {
       "id": "OBSProject.OBSStudio",
       "name": "OBS Studio",
       "publisher": "OBS Project",
       "category": "Media",
-      "description": "Enregistrement et streaming vidéo avec scènes et sources.",
-      "tags": ["streaming", "capture"],
-      "recommended": false
+      "description": "Video recording and live streaming with scenes and sources.",
+      "tags": [
+        "streaming",
+        "capture"
+      ],
+      "recommended": false,
+      "descriptionFr": "Enregistrement et streaming vidéo avec scènes et sources."
     },
     {
       "id": "Spotify.Spotify",
       "name": "Spotify",
       "publisher": "Spotify AB",
       "category": "Media",
-      "description": "Streaming musical et podcasts.",
-      "tags": ["musique", "streaming"],
-      "recommended": false
+      "description": "Music and podcast streaming.",
+      "tags": [
+        "music",
+        "streaming"
+      ],
+      "recommended": false,
+      "descriptionFr": "Streaming musical et podcasts."
     },
     {
       "id": "GIMP.GIMP",
       "name": "GIMP",
       "publisher": "GIMP Team",
       "category": "Media",
-      "description": "Éditeur d'images raster avancé et open source.",
-      "tags": ["image", "retouche"],
-      "recommended": false
+      "description": "Advanced open-source raster image editor.",
+      "tags": [
+        "image",
+        "editing"
+      ],
+      "recommended": false,
+      "descriptionFr": "Éditeur d'images raster avancé et open source."
     },
     {
       "id": "Audacity.Audacity",
       "name": "Audacity",
       "publisher": "Muse Group",
       "category": "Media",
-      "description": "Édition et enregistrement audio multipiste.",
-      "tags": ["audio", "montage"],
-      "recommended": false
+      "description": "Multitrack audio recording and editing.",
+      "tags": [
+        "audio",
+        "editing"
+      ],
+      "recommended": false,
+      "descriptionFr": "Édition et enregistrement audio multipiste."
     },
     {
       "id": "HandBrake.HandBrake",
       "name": "HandBrake",
       "publisher": "HandBrake Team",
       "category": "Media",
-      "description": "Transcodage vidéo rapide vers des formats modernes.",
-      "tags": ["vidéo", "transcodage"],
-      "recommended": false
+      "description": "Fast video transcoding to modern formats.",
+      "tags": [
+        "video",
+        "transcoding"
+      ],
+      "recommended": false,
+      "descriptionFr": "Transcodage vidéo rapide vers des formats modernes."
     },
     {
       "id": "TheDocumentFoundation.LibreOffice",
       "name": "LibreOffice",
       "publisher": "The Document Foundation",
       "category": "Office",
-      "description": "Suite bureautique complète : Writer, Calc, Impress.",
-      "tags": ["documents", "tableur", "recommended"],
-      "recommended": true
+      "description": "Full office suite: Writer, Calc, Impress.",
+      "tags": [
+        "documents",
+        "spreadsheet",
+        "recommended"
+      ],
+      "recommended": true,
+      "descriptionFr": "Suite bureautique complète : Writer, Calc, Impress."
     },
     {
       "id": "ONLYOFFICE.Desktop",
       "name": "ONLYOFFICE Desktop Editors",
       "publisher": "Ascensio System SIA",
       "category": "Office",
-      "description": "Suite bureautique compatible Microsoft Office.",
-      "tags": ["documents", "collaboration"],
-      "recommended": false
+      "description": "Office suite compatible with Microsoft Office.",
+      "tags": [
+        "documents",
+        "collaboration"
+      ],
+      "recommended": false,
+      "descriptionFr": "Suite bureautique compatible Microsoft Office."
     },
     {
       "id": "Obsidian.Obsidian",
       "name": "Obsidian",
       "publisher": "Obsidian",
       "category": "Office",
-      "description": "Prise de notes Markdown locale et liée.",
-      "tags": ["notes", "markdown"],
-      "recommended": false
+      "description": "Local, linked Markdown note-taking.",
+      "tags": [
+        "notes",
+        "markdown"
+      ],
+      "recommended": false,
+      "descriptionFr": "Prise de notes Markdown locale et liée."
     },
     {
       "id": "Notion.Notion",
       "name": "Notion",
       "publisher": "Notion Labs",
       "category": "Office",
-      "description": "Espace de travail, wiki et bases de données.",
-      "tags": ["notes", "wiki"],
-      "recommended": false
+      "description": "Workspace, wiki and databases.",
+      "tags": [
+        "notes",
+        "wiki"
+      ],
+      "recommended": false,
+      "descriptionFr": "Espace de travail, wiki et bases de données."
     },
     {
       "id": "Adobe.Acrobat.Reader.64-bit",
       "name": "Adobe Acrobat Reader",
       "publisher": "Adobe",
       "category": "Office",
-      "description": "Lecture, annotation et signature de documents PDF.",
-      "tags": ["pdf", "documents"],
-      "recommended": false
+      "description": "Read, annotate and sign PDF documents.",
+      "tags": [
+        "pdf",
+        "documents"
+      ],
+      "recommended": false,
+      "descriptionFr": "Lecture, annotation et signature de documents PDF."
     },
     {
       "id": "Zoom.Zoom",
       "name": "Zoom Workplace",
       "publisher": "Zoom Communications",
       "category": "Office",
-      "description": "Visioconférence et réunions en ligne.",
-      "tags": ["visio", "réunion"],
-      "recommended": false
+      "description": "Video conferencing and online meetings.",
+      "tags": [
+        "meetings"
+      ],
+      "recommended": false,
+      "descriptionFr": "Visioconférence et réunions en ligne."
     }
   ]
 }

@@ -5,67 +5,69 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-3B82F6?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-22C55E?style=for-the-badge)
 
-Utilitaire desktop tout-en-un pour Windows 10/11 : audit matériel et licences, raccourcis système, installation d'applications via `winget`, policies navigateurs, comptes locaux et tweaks registre avec **Dry-Run**, **point de restauration** et **rollback**.
+All-in-one desktop utility for Windows 10/11: hardware and license audit, system shortcuts, app installation via `winget`, browser policies, local accounts and registry tweaks with **Dry-Run**, **restore point** and **rollback**.
 
 Tauri v2 · Rust · React · TypeScript · Tailwind CSS
 
-![WinOps — Audit du poste (mode démo)](docs/screenshots/audit.png)
+![WinOps — System audit (demo mode)](docs/screenshots/audit.png)
 
 ---
 
 ## Quick Start
 
-> **Droits administrateur requis** pour les actions HKLM / Program Files. Le lanceur vérifie le SHA-256 de la Release puis demande l'élévation UAC.
+> **Administrator rights required** for HKLM / Program Files actions. The launcher verifies the Release SHA-256, then requests UAC elevation.
 
-Ouvrez PowerShell ou Terminal, puis lancez :
+Open PowerShell or Terminal, then run:
 
 ```powershell
 irm https://raw.githubusercontent.com/maxouxou7777/WinOps/main/scripts/bootstrap.ps1 | iex
 ```
 
-Pour épingler une version :
+To pin a specific version:
 
 ```powershell
 $env:WINOPS_VERSION = "v0.1.0"
 irm https://raw.githubusercontent.com/maxouxou7777/WinOps/main/scripts/bootstrap.ps1 | iex
 ```
 
-`bootstrap.ps1` télécharge `winops-windows-x64.exe` et `SHA256SUMS.txt` depuis la dernière Release, vérifie le SHA-256 et **bloque l'exécution en cas de mismatch**. En cas d'alerte SmartScreen (binaire non signé), vérifiez le hash puis cliquez sur **Informations complémentaires → Exécuter quand même**.
+`bootstrap.ps1` downloads `winops-windows-x64.exe` and `SHA256SUMS.txt` from the latest Release, verifies the SHA-256 and **blocks execution on any mismatch**. If SmartScreen warns (unsigned binary), verify the hash, then click **More info → Run anyway**.
 
 ---
 
-## Fonctionnalités
+## Features
 
-| Onglet | Rôle |
+| Tab | Purpose |
 | --- | --- |
-| **Audit** | CPU, RAM, GPU + driver, disques, Windows Update, licences Windows/Office, export HTML ou Markdown |
-| **Raccourcis** | Applets Windows avancées + toggle `DragFullWindows` avec Apply/Revert |
-| **Installer** | Catalogue `winget` (40 apps), profils JSON, export de sélection, logs temps réel |
-| **Navigateurs** | Policies Firefox `policies.json` et Chromium (Chrome, Brave, Edge), extensions uBlock Origin / Bitwarden, aperçu JSON, Revert |
-| **Comptes & licences** | Comptes locaux, création standard/admin, licences Windows et Office |
-| **Tweaks & debloat** | 14 tweaks classés par risque, allowlist Appx explicite, journal de rollback automatique |
+| **Audit** | CPU, RAM, GPU + driver, disks, Windows Update, Windows/Office licenses, HTML or Markdown export |
+| **Shortcuts** | Advanced Windows applets + `DragFullWindows` toggle with Apply/Revert |
+| **Installer** | `winget` catalog (40 apps), JSON profiles, selection export, real-time logs |
+| **Browsers** | Firefox `policies.json` and Chromium (Chrome, Brave, Edge) policies, uBlock Origin / Bitwarden extensions, JSON preview, Revert |
+| **Users & licenses** | Local accounts, standard/admin creation, Windows and Office licenses |
+| **Tweaks & debloat** | 14 risk-rated tweaks, explicit Appx allowlist, automatic rollback log |
+
+**Language:** English by default; switch to French (or back) at any time with the `EN / FR` segmented control in the top bar. The choice is persisted across restarts.
 
 ---
 
-## Profils & configuration
+## Profiles & configuration
 
-| Profil | Description |
+| Profile | Description |
 | --- | --- |
-| `clean-base` | Socle sain : Firefox, Thunderbird, 7-Zip, PowerToys, Bitwarden, VLC, LibreOffice |
-| `office-pro` | Poste bureautique : navigateurs, suites Office, PDF, visio, notes, capture, outils système |
-| `gaming-sim` | Gaming/simulation : Discord, Steam, Epic Games, OBS, Spotify, médias et utilitaires |
+| `clean-base` | Healthy baseline: Firefox, Thunderbird, 7-Zip, PowerToys, Bitwarden, VLC, LibreOffice |
+| `office-pro` | Office workstation: browsers, Office suites, PDF, video meetings, notes, capture, system tools |
+| `gaming-sim` | Gaming/simulation: Discord, Steam, Epic Games, OBS, Spotify, media and utilities |
 
-Tout est déclaratif dans [`config/`](config) : catalogue [`apps.json`](config/apps.json), tweaks et allowlist Appx [`tweaks.json`](config/tweaks.json), extensions [`browsers.json`](config/browsers.json), profils [`profiles/`](config/profiles). Le backend et les scripts embarquent ces fichiers : reconstruisez après modification.
+Everything is declarative in [`config/`](config): the catalog [`apps.json`](config/apps.json), tweaks and Appx allowlist [`tweaks.json`](config/tweaks.json), extensions [`browsers.json`](config/browsers.json), and profiles [`profiles/`](config/profiles). Config files are canonical English, with optional French fields (`labelFr`, `descriptionFr`, `nameFr`, `categoryFr`, `noteFr`) used when the interface is in French. The backend and scripts embed these files: rebuild after editing.
 
 ---
 
-## Sécurité
+## Security
 
-- **Dry-Run** global : aperçu des commandes exactes sans aucune écriture.
-- **Confirmation** avant chaque action réelle, avec point de restauration système optionnel (`Checkpoint-Computer`) ; saisie de `CONFIRMER` pour les actions destructives.
-- **Rollback registre** : l'état d'origine est écrit dans `rollback-log.json` avant chaque tweak ; restauration exacte, y compris l'absence de valeur.
-- **Policies navigateurs** : sauvegarde automatique avant écriture (`browser-policy-backup.json`) et bouton Revert.
-- **Appx** : suppression limitée à l'allowlist, journalisée mais non réversible automatiquement.
+- **Global Dry-Run**: previews the exact commands without writing anything.
+- **Confirmation** before every real action, with an optional system restore point (`Checkpoint-Computer`); type the literal keyword `CONFIRMER` for destructive actions.
+- **Registry rollback**: the original state is written to `rollback-log.json` before each tweak; exact restore, including the absence of a value.
+- **Browser policies**: automatic backup before writing (`browser-policy-backup.json`) and a Revert button.
+- **Appx**: removal restricted to the allowlist, logged but not automatically reversible.
 
 ---
 
@@ -73,27 +75,27 @@ Tout est déclaratif dans [`config/`](config) : catalogue [`apps.json`](config/a
 
 ```powershell
 npm install
-npm run tauri dev      # application desktop (backend Rust réel)
-npm run dev            # UI dans le navigateur (mode démo simulé)
+npm run tauri dev      # desktop app (real Rust backend)
+npm run dev            # UI in the browser (simulated demo mode)
 npm run build          # tsc --noEmit + vite build
 cargo test --manifest-path src-tauri/Cargo.toml
 npx tauri build --no-bundle   # src-tauri/target/release/winops.exe
 ```
 
-Le workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) construit le binaire Windows x64, génère `SHA256SUMS.txt` et publie la Release sur un tag `v*`.
+The [`.github/workflows/release.yml`](.github/workflows/release.yml) workflow builds the Windows x64 binary, generates `SHA256SUMS.txt` and publishes the Release on a `v*` tag.
 
 ---
 
 ## Resources
 
-- [Direction artistique & spécification Figma](DESIGN.md)
-- [Scripts PowerShell autonomes](scripts/modules)
-- [Configuration déclarative](config)
-- [Workflow de release](.github/workflows/release.yml)
-- [Signaler un problème](https://github.com/maxouxou7777/WinOps/issues)
+- [Art direction & Figma specification](DESIGN.md)
+- [Standalone PowerShell scripts](scripts/modules)
+- [Declarative configuration](config)
+- [Release workflow](.github/workflows/release.yml)
+- [Report an issue](https://github.com/maxouxou7777/WinOps/issues)
 
 ---
 
-## Licence
+## License
 
 [MIT](LICENSE) © 2026 WinOps contributors.

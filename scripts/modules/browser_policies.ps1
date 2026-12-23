@@ -31,13 +31,13 @@ function Test-IsAdmin {
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $browsersConfigPath = Join-Path $root 'config\browsers.json'
-if (-not (Test-Path -LiteralPath $browsersConfigPath)) { throw "Configuration introuvable : $browsersConfigPath" }
+if (-not (Test-Path -LiteralPath $browsersConfigPath)) { throw "Configuration not found: $browsersConfigPath" }
 $browsersConfig = Get-Content -LiteralPath $browsersConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
 
 $targetsRequested = @(Split-List -Value $Targets)
 $validTargets = @('firefox', 'chrome', 'brave', 'edge')
 foreach ($t in $targetsRequested) {
-    if ($validTargets -notcontains $t) { throw "Cible inconnue : $t (valeurs : firefox, chrome, brave, edge)" }
+    if ($validTargets -notcontains $t) { throw "Unknown target: $t (values: firefox, chrome, brave, edge)" }
 }
 $extensionIds = @(Split-List -Value $Extensions)
 $selectedExtensions = @($browsersConfig.extensions | Where-Object { $extensionIds -contains [string]$_.id })
@@ -146,7 +146,7 @@ if ($Action -eq 'preview') {
 }
 
 if (-not (Test-IsAdmin)) {
-    throw 'Droits administrateur requis pour appliquer ou restaurer les policies.'
+    throw 'Administrator rights are required to apply or restore policies.'
 }
 
 $backupDir = Split-Path -Parent $BackupPath
@@ -171,7 +171,7 @@ if ($Action -eq 'apply') {
     if ($targetsRequested -contains 'firefox') {
         $firefoxPath = Get-FirefoxPolicyPath
         if (-not $firefoxPath) {
-            Write-Warning 'Firefox introuvable : policies.json ignoré (Chrome, Brave et Edge restent applicables).'
+            Write-Warning 'Firefox not found: policies.json skipped (Chrome, Brave and Edge remain applicable).'
         } else {
             if (-not $backup.firefox) {
                 $existed = Test-Path -LiteralPath $firefoxPath
@@ -224,7 +224,7 @@ if ($Action -eq 'apply') {
 
 # --- Revert -----------------------------------------------------------------
 if (-not (Test-Path -LiteralPath $BackupPath)) {
-    [Console]::Out.WriteLine(([ordered]@{ ok = $true; action = 'revert'; message = 'Aucune sauvegarde disponible.' } | ConvertTo-Json -Depth 5))
+    [Console]::Out.WriteLine(([ordered]@{ ok = $true; action = 'revert'; message = 'No backup available.' } | ConvertTo-Json -Depth 5))
     return
 }
 

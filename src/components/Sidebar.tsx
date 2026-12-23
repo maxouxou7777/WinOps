@@ -5,6 +5,23 @@ import { NAV_GROUPS, NAV_ITEMS } from "../lib/navigation";
 import type { PageId } from "../lib/types";
 import { useApp } from "../state/app-context";
 
+const COPY = {
+  en: {
+    elevated: "Elevated process",
+    standard: "Standard process",
+    fallbackOs: "Windows 10 / 11",
+    demo: "Demo mode · simulated data",
+    nav: "Main navigation",
+  },
+  fr: {
+    elevated: "Processus élevé",
+    standard: "Processus standard",
+    fallbackOs: "Windows 10 / 11",
+    demo: "Mode démo · données simulées",
+    nav: "Navigation principale",
+  },
+};
+
 export function Sidebar({
   active,
   onNavigate,
@@ -12,10 +29,12 @@ export function Sidebar({
   active: PageId;
   onNavigate: (page: PageId) => void;
 }) {
-  const { appInfo, audit } = useApp();
+  const { appInfo, audit, language } = useApp();
+  const c = COPY[language];
   const isDemo = api.mode === "demo";
-  const osLabel = audit ? `${audit.system.windowsProductName} · ${audit.system.windowsVersion}` : "Windows 10 / 11";
-
+  const osLabel = audit
+    ? `${audit.system.windowsProductName} · ${audit.system.windowsVersion}`
+    : c.fallbackOs;
 
   return (
     <aside className="flex h-full w-[224px] shrink-0 select-none flex-col border-r border-border bg-bg">
@@ -29,14 +48,14 @@ export function Sidebar({
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 py-3.5" aria-label="Navigation principale">
+      <nav className="flex-1 overflow-y-auto px-2 py-3.5" aria-label={c.nav}>
         {NAV_GROUPS.map((group) => (
-          <div key={group} className="mb-5 last:mb-0">
+          <div key={group.id} className="mb-5 last:mb-0">
             <div className="mb-1.5 px-2.5 text-[10px] font-medium uppercase tracking-[0.13em] text-faint">
-              {group}
+              {group.label[language]}
             </div>
             <div className="flex flex-col gap-0.5">
-              {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+              {NAV_ITEMS.filter((item) => item.group === group.id).map((item) => {
                 const Icon = item.icon;
                 const isActive = active === item.id;
                 return (
@@ -60,7 +79,7 @@ export function Sidebar({
                       strokeWidth={1.75}
                       className={cn("shrink-0", isActive ? "text-accent" : "text-faint group-hover:text-muted")}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{item.label[language]}</span>
                   </button>
                 );
               })}
@@ -76,16 +95,16 @@ export function Sidebar({
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <div className="truncate font-mono text-[11px] text-text">{appInfo?.hostname ?? "poste-local"}</div>
+            <div className="truncate font-mono text-[11px] text-text">{appInfo?.hostname ?? "local-host"}</div>
             <div className="mt-0.5 truncate text-[10.5px] text-muted">
-              {appInfo?.isAdmin ? "Processus élevé" : "Processus standard"}
+              {appInfo?.isAdmin ? c.elevated : c.standard}
             </div>
             <div className="truncate text-[10.5px] text-faint">{osLabel}</div>
           </div>
         </div>
         {isDemo && (
           <div className="rounded-sm border border-warning/25 bg-warning/[0.06] px-2 py-1.5 text-[10.5px] leading-relaxed text-[#FBBF24]">
-            Mode démo · données simulées
+            {c.demo}
           </div>
         )}
       </div>

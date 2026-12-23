@@ -106,9 +106,19 @@ fn get_config(state: State<'_, AppState>) -> ConfigBundle {
 }
 
 #[tauri::command]
+fn set_language(language: String) -> String {
+    platform::set_language(&language)
+}
+
+#[tauri::command]
 fn relaunch_as_admin(dry_run: bool) -> Result<OperationResult, String> {
-    let exe = std::env::current_exe()
-        .map_err(|e| format!("Impossible de déterminer le chemin de WinOps : {e}"))?;
+    let exe = std::env::current_exe().map_err(|e| {
+        if platform::is_french() {
+            format!("Impossible de déterminer le chemin de WinOps : {e}")
+        } else {
+            format!("Could not determine the WinOps executable path: {e}")
+        }
+    })?;
     let command = format!(
         "Start-Process -FilePath {} -Verb RunAs",
         platform::ps_quote(&exe.to_string_lossy())
@@ -116,22 +126,31 @@ fn relaunch_as_admin(dry_run: bool) -> Result<OperationResult, String> {
 
     if dry_run {
         return Ok(OperationResult::dry_run(
-            "Aperçu — relance en administrateur",
-            "WinOps serait relancé via ShellExecute avec le verbe « runas ». Windows afficherait une invite UAC.",
+            &platform::tr("Preview — relaunch as administrator", "Aperçu — relance en administrateur"),
+            platform::tr(
+                "WinOps would be relaunched through ShellExecute with the \"runas\" verb. Windows would show a UAC prompt.",
+                "WinOps serait relancé via ShellExecute avec le verbe « runas ». Windows afficherait une invite UAC.",
+            ),
             vec![command],
         ));
     }
 
     if !platform::is_windows() {
         return Ok(OperationResult::failure(
-            "Windows requis",
-            "L'élévation UAC n'est disponible que sous Windows.",
+            &platform::tr("Windows required", "Windows requis"),
+            platform::tr(
+                "UAC elevation is only available on Windows.",
+                "L'élévation UAC n'est disponible que sous Windows.",
+            ),
         ));
     }
     if platform::is_admin() {
         let mut result = OperationResult::success(
-            "Déjà administrateur",
-            "WinOps s'exécute déjà avec des droits élevés.",
+            &platform::tr("Already administrator", "Déjà administrateur"),
+            platform::tr(
+                "WinOps is already running with elevated rights.",
+                "WinOps s'exécute déjà avec des droits élevés.",
+            ),
         );
         result.commands = vec![command];
         return Ok(result);
@@ -140,8 +159,11 @@ fn relaunch_as_admin(dry_run: bool) -> Result<OperationResult, String> {
     match platform::run_powershell(&command) {
         Ok(_) => {
             let mut result = OperationResult::success(
-                "Relance en administrateur demandée",
-                "Acceptez l'invite UAC : une nouvelle fenêtre WinOps élevée va s'ouvrir. Vous pouvez fermer cette instance.",
+                &platform::tr("Administrator relaunch requested", "Relance en administrateur demandée"),
+                platform::tr(
+                    "Accept the UAC prompt: a new elevated WinOps window will open. You can close this instance.",
+                    "Acceptez l'invite UAC : une nouvelle fenêtre WinOps élevée va s'ouvrir. Vous pouvez fermer cette instance.",
+                ),
             );
             result.commands = vec![command];
             Ok(result)
@@ -149,8 +171,16 @@ fn relaunch_as_admin(dry_run: bool) -> Result<OperationResult, String> {
         Err(err) => {
             let cleaned: String = err.chars().take(500).collect();
             let mut result = OperationResult::failure(
-                "Relance annulée",
-                format!("L'élévation n'a pas abouti (invite UAC refusée ou indisponible) : {cleaned}"),
+                &platform::tr("Relaunch cancelled", "Relance annulée"),
+                if platform::is_french() {
+                    format!(
+                        "L'élévation n'a pas abouti (invite UAC refusée ou indisponible) : {cleaned}"
+                    )
+                } else {
+                    format!(
+                        "Elevation did not complete (UAC prompt declined or unavailable): {cleaned}"
+                    )
+                },
             );
             result.commands = vec![command];
             Ok(result)
@@ -168,6 +198,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_app_info,
             get_config,
+            set_language,
             relaunch_as_admin,
             audit::run_audit,
             audit::get_license_report,

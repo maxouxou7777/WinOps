@@ -5,6 +5,7 @@ import cleanBaseJson from "../../config/profiles/clean-base.json";
 import officeProJson from "../../config/profiles/office-pro.json";
 import gamingSimJson from "../../config/profiles/gaming-sim.json";
 import type { Backend } from "./api";
+import { dateLocale, loc, type Language } from "./i18n";
 import type {
   AppInfo,
   AppxEntry,
@@ -41,6 +42,10 @@ const CONFIG = {
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
+function tr(language: Language, en: string, fr: string): string {
+  return language === "fr" ? fr : en;
+}
+
 const STORAGE = {
   rollback: "winops.demo.rollback.v1",
   applied: "winops.demo.applied.v1",
@@ -63,7 +68,7 @@ function store<T>(key: string, value: T): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Stockage local indisponible : le mode démo reste fonctionnel en mémoire.
+    // Local storage unavailable: demo mode remains functional in memory.
   }
 }
 
@@ -132,7 +137,7 @@ const MOCK_AUDIT: AuditReport = {
     windowsProductName: "Windows 11 Pro",
     windowsVersion: "25H2",
     buildNumber: "26200.7462",
-    architecture: "64 bits",
+    architecture: "64-bit",
     hostname: "POSTE-ATELIER-07",
     username: "Maxime",
     uptimeSeconds: 286920,
@@ -140,7 +145,7 @@ const MOCK_AUDIT: AuditReport = {
     manufacturer: "ASUS",
     model: "ROG STRIX B650E-F GAMING WIFI",
     update: {
-      status: "Service Windows Update actif",
+      status: "Windows Update service running",
       tone: "ok",
       serviceState: "Running",
       startType: "Automatic",
@@ -152,7 +157,7 @@ const MOCK_AUDIT: AuditReport = {
   },
   licenses: {
     windows: {
-      status: "Activé",
+      status: "Activated",
       statusCode: 1,
       isActive: true,
       channel: "Retail",
@@ -163,7 +168,7 @@ const MOCK_AUDIT: AuditReport = {
     office: {
       installed: true,
       status: "licensed",
-      summary: "Licence Office active",
+      summary: "Office license active",
       productNames: ["ProPlus2021Volume"],
       version: "16.0.18227.20162",
       platform: "x64",
@@ -171,7 +176,7 @@ const MOCK_AUDIT: AuditReport = {
         {
           name: "Office 16, Office16ProPlus2021Volume edition",
           description: "VOLUME_MAK channel",
-          status: "Activé",
+          status: "Activated",
           partialKey: "B4D2X",
           channel: "Volume",
         },
@@ -186,15 +191,15 @@ const MOCK_USERS: LocalUser[] = [
     fullName: "Maxime N.",
     enabled: true,
     isAdmin: true,
-    description: "Compte administrateur principal",
+    description: "Primary administrator account",
     lastLogon: hoursAgo(0.2),
   },
   {
     username: "Atelier",
-    fullName: "Compte atelier",
+    fullName: "Workshop account",
     enabled: true,
     isAdmin: false,
-    description: "Compte standard pour les interventions",
+    description: "Standard workshop account",
     lastLogon: hoursAgo(27),
   },
   {
@@ -202,7 +207,7 @@ const MOCK_USERS: LocalUser[] = [
     fullName: "",
     enabled: false,
     isAdmin: true,
-    description: "Compte administrateur intégré",
+    description: "Built-in administrator account",
     lastLogon: null,
   },
   {
@@ -210,7 +215,7 @@ const MOCK_USERS: LocalUser[] = [
     fullName: "",
     enabled: false,
     isAdmin: false,
-    description: "Compte invité intégré",
+    description: "Built-in guest account",
     lastLogon: null,
   },
 ];
@@ -231,54 +236,6 @@ function buildSeedBackups(tweakId: string, applied: boolean): RegistryBackup[] {
       appliedValue: applied ? change.value : (revert ?? fallback)?.value ?? null,
     };
   });
-}
-
-function seedRollback(): RollbackLog {
-  const extension = CONFIG.tweaks.tweaks.find((t) => t.id === "show-file-extensions");
-  const gameBar = CONFIG.tweaks.tweaks.find((t) => t.id === "disable-game-bar");
-  const news = CONFIG.tweaks.appxAllowlist.find((a) => a.packageFamily === "Microsoft.BingNews_8wekyb3d8bbwe");
-  const entries: RollbackEntry[] = [];
-  if (extension) {
-    entries.push({
-      id: "seed-show-file-extensions",
-      timestamp: hoursAgo(2.1),
-      kind: "tweak",
-      target: extension.id,
-      label: extension.label,
-      risk: extension.risk,
-      reverted: false,
-      reversible: true,
-      changes: buildSeedBackups(extension.id, true),
-      note: extension.note ?? null,
-    });
-  }
-  if (gameBar) {
-    entries.push({
-      id: "seed-disable-game-bar",
-      timestamp: hoursAgo(1.4),
-      kind: "tweak",
-      target: gameBar.id,
-      label: gameBar.label,
-      risk: gameBar.risk,
-      reverted: false,
-      reversible: true,
-      changes: buildSeedBackups(gameBar.id, true),
-      note: gameBar.note ?? null,
-    });
-  }
-  entries.push({
-    id: "seed-appx-bingnews",
-    timestamp: hoursAgo(0.7),
-    kind: "appx",
-    target: news?.packageFamily ?? "Microsoft.BingNews_8wekyb3d8bbwe",
-    label: `Appx · ${news?.label ?? "Microsoft News"}`,
-    risk: news?.risk ?? "safe",
-    reverted: false,
-    reversible: false,
-    changes: [],
-    note: "Suppression Appx non réversible automatiquement. Réinstallation via Microsoft Store, winget ou package offline.",
-  });
-  return { version: 1, entries };
 }
 
 interface DemoPolicyState {
@@ -361,19 +318,19 @@ function chromiumValueList(request: BrowserPolicyRequest): Array<{ name: string;
   return values;
 }
 
-const SHORTCUTS: Record<string, { label: string; target: string }> = {
-  performance: { label: "Performances visuelles", target: "SystemPropertiesPerformance.exe" },
-  power: { label: "Options d'alimentation", target: "powercfg.cpl" },
-  network: { label: "Connexions réseau", target: "ncpa.cpl" },
-  sound: { label: "Son", target: "mmsys.cpl" },
-  diskmgmt: { label: "Gestion des disques", target: "diskmgmt.msc" },
-  appwiz: { label: "Programmes et fonctionnalités", target: "appwiz.cpl" },
-  services: { label: "Services", target: "services.msc" },
-  taskmgr: { label: "Gestionnaire des tâches", target: "taskmgr.exe" },
-  lusrmgr: { label: "Utilisateurs et groupes locaux", target: "lusrmgr.msc" },
-  netplwiz: { label: "Comptes d'utilisateurs (netplwiz)", target: "netplwiz.exe" },
-  regedit: { label: "Éditeur de registre", target: "regedit.exe" },
-  taskschd: { label: "Planificateur de tâches", target: "taskschd.msc" },
+const SHORTCUTS: Record<string, { en: string; fr: string; target: string }> = {
+  performance: { en: "Visual performance", fr: "Performances visuelles", target: "SystemPropertiesPerformance.exe" },
+  power: { en: "Power options", fr: "Options d'alimentation", target: "powercfg.cpl" },
+  network: { en: "Network connections", fr: "Connexions réseau", target: "ncpa.cpl" },
+  sound: { en: "Sound", fr: "Son", target: "mmsys.cpl" },
+  diskmgmt: { en: "Disk management", fr: "Gestion des disques", target: "diskmgmt.msc" },
+  appwiz: { en: "Programs and features", fr: "Programmes et fonctionnalités", target: "appwiz.cpl" },
+  services: { en: "Services", fr: "Services", target: "services.msc" },
+  taskmgr: { en: "Task manager", fr: "Gestionnaire des tâches", target: "taskmgr.exe" },
+  lusrmgr: { en: "Local users and groups", fr: "Utilisateurs et groupes locaux", target: "lusrmgr.msc" },
+  netplwiz: { en: "User accounts (netplwiz)", fr: "Comptes d'utilisateurs (netplwiz)", target: "netplwiz.exe" },
+  regedit: { en: "Registry editor", fr: "Éditeur de registre", target: "regedit.exe" },
+  taskschd: { en: "Task scheduler", fr: "Planificateur de tâches", target: "taskschd.msc" },
 };
 
 function downloadText(filename: string, content: string, mime: string): void {
@@ -388,67 +345,130 @@ function downloadText(filename: string, content: string, mime: string): void {
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   } catch {
-    // Téléchargement indisponible (environnement de test) : le résultat reste affiché.
+    // Download unavailable (test environment): the result remains displayed.
   }
 }
 
-function buildDemoMarkdown(report: AuditReport): string {
+function buildDemoMarkdown(report: AuditReport, language: Language): string {
+  const t = (en: string, fr: string) => tr(language, en, fr);
   const hw = report.hardware;
   const sys = report.system;
   const lic = report.licenses;
   const free = report.disks.reduce((sum, disk) => sum + disk.freeBytes, 0);
   const total = report.disks.reduce((sum, disk) => sum + disk.sizeBytes, 0);
   const lines = [
-    `# Rapport d'audit WinOps — Poste ${sys.hostname}`,
+    t(`# WinOps audit report — Workstation ${sys.hostname}`, `# Rapport d'audit WinOps — Poste ${sys.hostname}`),
     "",
-    `- **Généré le** : ${new Date(report.generatedAt).toLocaleString("fr-FR")}`,
-    `- **Système** : ${sys.windowsProductName} ${sys.windowsVersion} (build ${sys.buildNumber})`,
-    `- **Architecture** : ${sys.architecture}`,
+    `- **${t("Generated on", "Généré le")}**: ${new Date(report.generatedAt).toLocaleString(dateLocale(language))}`,
+    `- **${t("System", "Système")}**: ${sys.windowsProductName} ${sys.windowsVersion} (build ${sys.buildNumber})`,
+    `- **${t("Architecture", "Architecture")}**: ${sys.architecture}`,
     "",
-    "## Synthèse",
+    `## ${t("Summary", "Synthèse")}`,
     "",
-    "| Élément | Valeur |",
+    `| ${t("Item", "Élément")} | ${t("Value", "Valeur")} |`,
     "| --- | --- |",
-    `| Processeur | ${hw.cpu.name} (${hw.cpu.cores} cœurs / ${hw.cpu.threads} threads) |`,
-    `| Mémoire | ${formatBytes(hw.ram.totalBytes)} · ${hw.ram.speedMhz} MT/s ${hw.ram.memoryType} |`,
-    `| Stockage | ${formatBytes(free)} libres sur ${formatBytes(total)} |`,
-    `| Licence Windows | ${lic.windows.status} · ${lic.windows.channel} · clé partielle \`${lic.windows.partialKey}\` |`,
+    `| ${t("Processor", "Processeur")} | ${hw.cpu.name} (${hw.cpu.cores} ${t("cores", "cœurs")} / ${hw.cpu.threads} threads) |`,
+    `| ${t("Memory", "Mémoire")} | ${formatBytes(hw.ram.totalBytes)} · ${hw.ram.speedMhz} MT/s ${hw.ram.memoryType} |`,
+    `| ${t("Storage", "Stockage")} | ${formatBytes(free)} ${t("free of", "libres sur")} ${formatBytes(total)} |`,
+    `| ${t("Windows license", "Licence Windows")} | ${lic.windows.status} · ${lic.windows.channel} · ${t("partial key", "clé partielle")} \`${lic.windows.partialKey}\` |`,
     `| Office | ${lic.office.summary} |`,
     "",
-    "## Disques",
+    `## ${t("Disks", "Disques")}`,
     "",
-    "| Lecteur | Volume | Libre | Total |",
+    `| ${t("Drive", "Lecteur")} | Volume | ${t("Free", "Libre")} | Total |`,
     "| --- | --- | ---: | ---: |",
     ...report.disks.map(
       (disk) => `| \`${disk.deviceId}\` | ${disk.volumeName || "—"} | ${formatBytes(disk.freeBytes)} | ${formatBytes(disk.sizeBytes)} |`,
     ),
     "",
-    "## Système",
+    `## ${t("System", "Système")}`,
     "",
-    `- **Hôte** : ${sys.hostname}`,
-    `- **Modèle** : ${sys.manufacturer} ${sys.model}`,
-    `- **Windows Update** : ${sys.update.status}`,
-    `- **Dernier correctif** : ${sys.update.lastHotfixId || "—"}`,
+    `- **${t("Host", "Hôte")}**: ${sys.hostname}`,
+    `- **${t("Model", "Modèle")}**: ${sys.manufacturer} ${sys.model}`,
+    `- **Windows Update**: ${sys.update.status}`,
+    `- **${t("Latest hotfix", "Dernier correctif")}**: ${sys.update.lastHotfixId || "—"}`,
     "",
-    "_Rapport de démonstration généré localement par WinOps._",
+    t("_Demo report generated locally by WinOps._", "_Rapport de démonstration généré localement par WinOps._"),
     "",
   ];
   return lines.join("\n");
 }
 
-function buildDemoHtml(report: AuditReport): string {
+function buildDemoHtml(report: AuditReport, language: Language): string {
+  const t = (en: string, fr: string) => tr(language, en, fr);
   const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const sys = report.system;
   const hw = report.hardware;
   const lic = report.licenses;
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport WinOps — ${escape(sys.hostname)}</title><style>body{margin:40px auto;max-width:900px;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#14161A}h1{font-size:24px;margin:0 0 4px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid #D9DDE3;padding-bottom:6px;margin-top:28px}table{border-collapse:collapse;width:100%;border:1px solid #D9DDE3}td,th{border-bottom:1px solid #E6E9ED;padding:8px 10px;text-align:left}th{background:#F6F7F9;font-size:11px;text-transform:uppercase;color:#5E6673}.muted{color:#5E6673}.ok{color:#15803D;font-weight:600}</style></head><body><h1>Rapport d'audit WinOps — ${escape(sys.hostname)}</h1><p class="muted">${escape(sys.windowsProductName)} ${escape(sys.windowsVersion)} · build ${escape(sys.buildNumber)} · ${new Date(report.generatedAt).toLocaleString("fr-FR")}</p><h2>Matériel</h2><table><tr><th>Élément</th><th>Détail</th></tr><tr><td>Processeur</td><td>${escape(hw.cpu.name)} — ${hw.cpu.cores} cœurs / ${hw.cpu.threads} threads</td></tr><tr><td>Mémoire</td><td>${formatBytes(hw.ram.totalBytes)} · ${hw.ram.speedMhz} MT/s ${escape(hw.ram.memoryType)}</td></tr>${hw.gpus.map((gpu) => `<tr><td>Carte graphique</td><td>${escape(gpu.name)} — driver ${escape(gpu.driverVersion)}</td></tr>`).join("")}</table><h2>Disques</h2><table><tr><th>Lecteur</th><th>Volume</th><th>Libre</th><th>Total</th></tr>${report.disks.map((disk) => `<tr><td>${escape(disk.deviceId)}</td><td>${escape(disk.volumeName || "—")}</td><td>${formatBytes(disk.freeBytes)}</td><td>${formatBytes(disk.sizeBytes)}</td></tr>`).join("")}</table><h2>Licences</h2><table><tr><th>Produit</th><th>Statut</th><th>Détail</th></tr><tr><td>Windows</td><td class="${lic.windows.isActive ? "ok" : ""}">${escape(lic.windows.status)}</td><td>${escape(lic.windows.channel)} · clé partielle ${escape(lic.windows.partialKey || "—")}</td></tr><tr><td>Office</td><td>${escape(lic.office.summary)}</td><td>${escape(lic.office.productNames.join(", ") || "—")}</td></tr></table><p class="muted">Rapport de démonstration généré localement par WinOps.</p></body></html>`;
+  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><title>${t("WinOps report", "Rapport WinOps")} — ${escape(sys.hostname)}</title><style>body{margin:40px auto;max-width:900px;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#14161A}h1{font-size:24px;margin:0 0 4px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid #D9DDE3;padding-bottom:6px;margin-top:28px}table{border-collapse:collapse;width:100%;border:1px solid #D9DDE3}td,th{border-bottom:1px solid #E6E9ED;padding:8px 10px;text-align:left}th{background:#F6F7F9;font-size:11px;text-transform:uppercase;color:#5E6673}.muted{color:#5E6673}.ok{color:#15803D;font-weight:600}</style></head><body><h1>${t("WinOps audit report", "Rapport d'audit WinOps")} — ${escape(sys.hostname)}</h1><p class="muted">${escape(sys.windowsProductName)} ${escape(sys.windowsVersion)} · build ${escape(sys.buildNumber)} · ${new Date(report.generatedAt).toLocaleString(dateLocale(language))}</p><h2>${t("Hardware", "Matériel")}</h2><table><tr><th>${t("Item", "Élément")}</th><th>${t("Detail", "Détail")}</th></tr><tr><td>${t("Processor", "Processeur")}</td><td>${escape(hw.cpu.name)} — ${hw.cpu.cores} ${t("cores", "cœurs")} / ${hw.cpu.threads} threads</td></tr><tr><td>${t("Memory", "Mémoire")}</td><td>${formatBytes(hw.ram.totalBytes)} · ${hw.ram.speedMhz} MT/s ${escape(hw.ram.memoryType)}</td></tr>${hw.gpus.map((gpu) => `<tr><td>${t("Graphics card", "Carte graphique")}</td><td>${escape(gpu.name)} — driver ${escape(gpu.driverVersion)}</td></tr>`).join("")}</table><h2>${t("Disks", "Disques")}</h2><table><tr><th>${t("Drive", "Lecteur")}</th><th>Volume</th><th>${t("Free", "Libre")}</th><th>Total</th></tr>${report.disks.map((disk) => `<tr><td>${escape(disk.deviceId)}</td><td>${escape(disk.volumeName || "—")}</td><td>${formatBytes(disk.freeBytes)}</td><td>${formatBytes(disk.sizeBytes)}</td></tr>`).join("")}</table><h2>${t("Licenses", "Licences")}</h2><table><tr><th>${t("Product", "Produit")}</th><th>${t("Status", "Statut")}</th><th>${t("Detail", "Détail")}</th></tr><tr><td>Windows</td><td class="${lic.windows.isActive ? "ok" : ""}">${escape(lic.windows.status)}</td><td>${escape(lic.windows.channel)} · ${t("partial key", "clé partielle")} ${escape(lic.windows.partialKey || "—")}</td></tr><tr><td>Office</td><td>${escape(lic.office.summary)}</td><td>${escape(lic.office.productNames.join(", ") || "—")}</td></tr></table><p class="muted">${t("Demo report generated locally by WinOps.", "Rapport de démonstration généré localement par WinOps.")}</p></body></html>`;
 }
 
 class MockBackend implements Backend {
   readonly mode = "demo" as const;
+  private language: Language = "en";
+
+  async setLanguage(language: Language): Promise<Language> {
+    this.language = language === "fr" ? "fr" : "en";
+    return this.language;
+  }
+
+  private L(en: string, fr: string): string {
+    return this.language === "fr" ? fr : en;
+  }
+
+  private seedRollback(): RollbackLog {
+    const extension = CONFIG.tweaks.tweaks.find((t) => t.id === "show-file-extensions");
+    const gameBar = CONFIG.tweaks.tweaks.find((t) => t.id === "disable-game-bar");
+    const news = CONFIG.tweaks.appxAllowlist.find((a) => a.packageFamily === "Microsoft.BingNews_8wekyb3d8bbwe");
+    const entries: RollbackEntry[] = [];
+    if (extension) {
+      entries.push({
+        id: "seed-show-file-extensions",
+        timestamp: hoursAgo(2.1),
+        kind: "tweak",
+        target: extension.id,
+        label: loc(extension.label, extension.labelFr, this.language),
+        risk: extension.risk,
+        reverted: false,
+        reversible: true,
+        changes: buildSeedBackups(extension.id, true),
+        note: loc(extension.note, extension.noteFr, this.language) || null,
+      });
+    }
+    if (gameBar) {
+      entries.push({
+        id: "seed-disable-game-bar",
+        timestamp: hoursAgo(1.4),
+        kind: "tweak",
+        target: gameBar.id,
+        label: loc(gameBar.label, gameBar.labelFr, this.language),
+        risk: gameBar.risk,
+        reverted: false,
+        reversible: true,
+        changes: buildSeedBackups(gameBar.id, true),
+        note: loc(gameBar.note, gameBar.noteFr, this.language) || null,
+      });
+    }
+    entries.push({
+      id: "seed-appx-bingnews",
+      timestamp: hoursAgo(0.7),
+      kind: "appx",
+      target: news?.packageFamily ?? "Microsoft.BingNews_8wekyb3d8bbwe",
+      label: `Appx · ${news ? loc(news.label, news.labelFr, this.language) : "Microsoft News"}`,
+      risk: news?.risk ?? "safe",
+      reverted: false,
+      reversible: false,
+      changes: [],
+      note: this.L(
+        "Appx removal is not automatically reversible. Reinstall from the Microsoft Store, winget or an offline package.",
+        "Suppression Appx non réversible automatiquement. Réinstallation via Microsoft Store, winget ou package offline.",
+      ),
+    });
+    return { version: 1, entries };
+  }
 
   private rollbackLog(): RollbackLog {
-    return loadStored<RollbackLog>(STORAGE.rollback, seedRollback());
+    return loadStored<RollbackLog>(STORAGE.rollback, this.seedRollback());
   }
 
   private saveRollback(log: RollbackLog): void {
@@ -471,6 +491,22 @@ class MockBackend implements Backend {
     store(STORAGE.users, users);
   }
 
+  private localizeUser(user: LocalUser): LocalUser {
+    const known: Array<[string, string]> = [
+      ["Primary administrator account", "Compte administrateur principal"],
+      ["Standard workshop account", "Compte standard pour les interventions"],
+      ["Built-in administrator account", "Compte administrateur intégré"],
+      ["Built-in guest account", "Compte invité intégré"],
+      ["Local account created by WinOps", "Compte local créé par WinOps"],
+    ];
+    const found = known.find(([en, fr]) => user.description === en || user.description === fr);
+    if (found) user.description = this.L(found[0], found[1]);
+    if (user.username === "Atelier" && (user.fullName === "Workshop account" || user.fullName === "Compte atelier")) {
+      user.fullName = this.L("Workshop account", "Compte atelier");
+    }
+    return user;
+  }
+
   private policyState(): DemoPolicyState {
     return loadStored<DemoPolicyState>(STORAGE.policy, { hasBackup: false, registryEntries: 0 });
   }
@@ -485,8 +521,23 @@ class MockBackend implements Backend {
     return {
       requested: true,
       created: true,
-      message: "Point de restauration créé : « WinOps - démonstration » (simulation).",
+      message: this.L(
+        "Restore point created: “WinOps - demo” (simulation).",
+        "Point de restauration créé : « WinOps - démonstration » (simulation).",
+      ),
     };
+  }
+
+  private localizeAudit(report: AuditReport): AuditReport {
+    const localized = clone(report);
+    localized.licenses.windows.status = this.L("Activated", "Activé");
+    localized.licenses.office.summary = this.L("Office license active", "Licence Office active");
+    for (const license of localized.licenses.office.licenses) {
+      license.status = this.L("Activated", "Activé");
+    }
+    localized.system.update.status = this.L("Windows Update service running", "Service Windows Update actif");
+    localized.system.architecture = this.L("64-bit", "64 bits");
+    return localized;
   }
 
   async getAppInfo(): Promise<AppInfo> {
@@ -506,7 +557,7 @@ class MockBackend implements Backend {
   }
 
   async runAudit(): Promise<AuditReport> {
-    const report = clone(MOCK_AUDIT);
+    const report = this.localizeAudit(MOCK_AUDIT);
     report.generatedAt = nowIso();
     return report;
   }
@@ -514,16 +565,20 @@ class MockBackend implements Backend {
   async exportReport(format: ExportFormat, report: AuditReport): Promise<OperationResult> {
     const stamp = nowIso().replace(/\D/g, "").slice(0, 14);
     const ext = format === "html" ? "html" : "md";
-    const filename = `winops-rapport-${maskProfileName(report.system.hostname)}-${stamp}.${ext}`;
-    const content = format === "html" ? buildDemoHtml(report) : buildDemoMarkdown(report);
+    const prefix = this.L("winops-report", "winops-rapport");
+    const filename = `${prefix}-${maskProfileName(report.system.hostname)}-${stamp}.${ext}`;
+    const content = format === "html" ? buildDemoHtml(report, this.language) : buildDemoMarkdown(report, this.language);
     downloadText(filename, content, format === "html" ? "text/html" : "text/markdown");
     return {
       ok: true,
-      title: "Rapport exporté",
-      message: `Rapport ${format === "html" ? "HTML" : "Markdown"} généré pour le poste ${report.system.hostname} (démo).`,
+      title: this.L("Report exported", "Rapport exporté"),
+      message: this.L(
+        `Report ${format === "html" ? "HTML" : "Markdown"} generated for workstation ${report.system.hostname} (demo).`,
+        `Rapport ${format === "html" ? "HTML" : "Markdown"} généré pour le poste ${report.system.hostname} (démo).`,
+      ),
       dryRun: false,
       commands: [],
-      details: ["Téléchargement navigateur déclenché en mode démo."],
+      details: [this.L("Browser download triggered in demo mode.", "Téléchargement navigateur déclenché en mode démo.")],
       path: `C:\\Users\\Maxime\\Documents\\WinOps\\Reports\\${filename}`,
     };
   }
@@ -533,8 +588,11 @@ class MockBackend implements Backend {
     if (dryRun) {
       return {
         ok: true,
-        title: "Aperçu — relance en administrateur",
-        message: "WinOps serait relancé via ShellExecute avec le verbe « runas » (démonstration).",
+        title: this.L("Preview — relaunch as administrator", "Aperçu — relance en administrateur"),
+        message: this.L(
+          "WinOps would be relaunched via ShellExecute with the \"runas\" verb (demo).",
+          "WinOps serait relancé via ShellExecute avec le verbe « runas » (démonstration).",
+        ),
         dryRun: true,
         commands: [command],
         details: [],
@@ -542,8 +600,11 @@ class MockBackend implements Backend {
     }
     return {
       ok: true,
-      title: "Déjà administrateur",
-      message: "WinOps s'exécute déjà avec des droits élevés (démonstration).",
+      title: this.L("Already administrator", "Déjà administrateur"),
+      message: this.L(
+        "WinOps is already running with elevated privileges (demo).",
+        "WinOps s'exécute déjà avec des droits élevés (démonstration).",
+      ),
       dryRun: false,
       commands: [command],
       details: [],
@@ -553,12 +614,23 @@ class MockBackend implements Backend {
   async launchShortcut(id: string): Promise<OperationResult> {
     const shortcut = SHORTCUTS[id];
     if (!shortcut) {
-      return { ok: false, title: "Raccourci inconnu", message: `Identifiant inconnu : ${id}`, dryRun: false, commands: [], details: [] };
+      return {
+        ok: false,
+        title: this.L("Unknown shortcut", "Raccourci inconnu"),
+        message: this.L(`Unknown identifier: ${id}`, `Identifiant inconnu : ${id}`),
+        dryRun: false,
+        commands: [],
+        details: [],
+      };
     }
+    const label = this.L(shortcut.en, shortcut.fr);
     return {
       ok: true,
-      title: "Raccourci lancé",
-      message: `Ouverture de ${shortcut.label} (${shortcut.target}) — simulation en mode démo.`,
+      title: this.L("Shortcut launched", "Raccourci lancé"),
+      message: this.L(
+        `Opening ${label} (${shortcut.target}) — simulation in demo mode.`,
+        `Ouverture de ${label} (${shortcut.target}) — simulation en mode démo.`,
+      ),
       dryRun: false,
       commands: [`cmd.exe /C start "" "${shortcut.target}"`],
       details: [],
@@ -582,8 +654,11 @@ class MockBackend implements Backend {
     if (dryRun) {
       return {
         ok: true,
-        title: "Aperçu — DragFullWindows",
-        message: `DragFullWindows serait défini à « ${target} » (${enabled ? "contenu affiché pendant le déplacement" : "déplacement en contour simple"}).`,
+        title: this.L("Preview — DragFullWindows", "Aperçu — DragFullWindows"),
+        message: this.L(
+          `DragFullWindows would be set to "${target}" (${enabled ? "window contents shown while dragging" : "outline drag only"}).`,
+          `DragFullWindows serait défini à « ${target} » (${enabled ? "contenu affiché pendant le déplacement" : "déplacement en contour simple"}).`,
+        ),
         dryRun: true,
         commands,
         details: [],
@@ -591,7 +666,17 @@ class MockBackend implements Backend {
     }
     const current = this.dragState();
     if (current.value === target) {
-      return { ok: true, title: "DragFullWindows inchangé", message: `DragFullWindows vaut déjà « ${target} ».`, dryRun: false, commands, details: [] };
+      return {
+        ok: true,
+        title: this.L("DragFullWindows unchanged", "DragFullWindows inchangé"),
+        message: this.L(
+          `DragFullWindows is already set to "${target}".`,
+          `DragFullWindows vaut déjà « ${target} ».`,
+        ),
+        dryRun: false,
+        commands,
+        details: [],
+      };
     }
     const log = this.rollbackLog();
     log.entries.push({
@@ -599,7 +684,10 @@ class MockBackend implements Backend {
       timestamp: nowIso(),
       kind: "shortcut",
       target: "drag-full-windows",
-      label: "Contenu des fenêtres pendant le déplacement (DragFullWindows)",
+      label: this.L(
+        "Window contents while dragging (DragFullWindows)",
+        "Contenu des fenêtres pendant le déplacement (DragFullWindows)",
+      ),
       risk: "safe",
       reverted: false,
       reversible: true,
@@ -619,8 +707,11 @@ class MockBackend implements Backend {
     store(STORAGE.drag, enabled);
     return {
       ok: true,
-      title: "DragFullWindows mis à jour",
-      message: `Contenu des fenêtres pendant le déplacement : ${enabled ? "activé" : "désactivé"} (${target}). L'état d'origine est sauvegardé (démo).`,
+      title: this.L("DragFullWindows updated", "DragFullWindows mis à jour"),
+      message: this.L(
+        `Window contents while dragging: ${enabled ? "enabled" : "disabled"} (${target}). Original state saved (demo).`,
+        `Contenu des fenêtres pendant le déplacement : ${enabled ? "activé" : "désactivé"} (${target}). L'état d'origine est sauvegardé (démo).`,
+      ),
       dryRun: false,
       commands,
       details: [],
@@ -637,17 +728,34 @@ class MockBackend implements Backend {
     const known = new Set(CONFIG.apps.apps.map((app) => app.id));
     const invalid = packages.filter((id) => !known.has(id));
     if (packages.length === 0) {
-      return { ok: false, title: "Aucune application", message: "Sélectionnez au moins une application.", dryRun, commands: [], details: [] };
+      return {
+        ok: false,
+        title: this.L("No applications", "Aucune application"),
+        message: this.L("Select at least one application.", "Sélectionnez au moins une application."),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
     if (invalid.length > 0) {
-      return { ok: false, title: "Applications hors catalogue", message: `Identifiant(s) inconnu(s) : ${invalid.join(", ")}`, dryRun, commands: [], details: [] };
+      return {
+        ok: false,
+        title: this.L("Applications outside catalog", "Applications hors catalogue"),
+        message: this.L(`Unknown identifier(s): ${invalid.join(", ")}`, `Identifiant(s) inconnu(s) : ${invalid.join(", ")}`),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
     const commands = packages.map(wingetInstallCommand);
     if (dryRun) {
       return {
         ok: true,
-        title: "Aperçu — installation winget",
-        message: `${packages.length} application(s) seraient installées silencieusement, une par une. Aucune commande winget n'est exécutée en Dry-Run.`,
+        title: this.L("Preview — winget install", "Aperçu — installation winget"),
+        message: this.L(
+          `${packages.length} application(s) would be installed silently, one at a time. No winget command is executed in Dry-Run.`,
+          `${packages.length} application(s) seraient installées silencieusement, une par une. Aucune commande winget n'est exécutée en Dry-Run.`,
+        ),
         dryRun: true,
         commands,
         details: [],
@@ -658,20 +766,49 @@ class MockBackend implements Backend {
       const app = CONFIG.apps.apps.find((item) => item.id === id);
       onLog({ package: id, stream: "status", line: `$ ${wingetInstallCommand(id)}` });
       await sleep(260);
-      onLog({ package: id, stream: "stdout", line: `Recherche de la dernière version de ${app?.name ?? id}...` });
+      onLog({
+        package: id,
+        stream: "stdout",
+        line: this.L(
+          `Looking up the latest version of ${app?.name ?? id}...`,
+          `Recherche de la dernière version de ${app?.name ?? id}...`,
+        ),
+      });
       await sleep(460);
-      onLog({ package: id, stream: "stdout", line: `Téléchargement de ${id} (source winget)...` });
+      onLog({
+        package: id,
+        stream: "stdout",
+        line: this.L(
+          `Downloading ${id} (winget source)...`,
+          `Téléchargement de ${id} (source winget)...`,
+        ),
+      });
       await sleep(620);
-      onLog({ package: id, stream: "stdout", line: "Successfully verified installer hash" });
+      onLog({
+        package: id,
+        stream: "stdout",
+        line: this.L("Successfully verified installer hash", "Hachage de l'installateur vérifié avec succès"),
+      });
       await sleep(240);
-      onLog({ package: id, stream: "stdout", line: "Successfully installed" });
-      onLog({ package: id, stream: "status", line: "Terminé : installation réussie." });
-      details.push(`${id} : installé (simulation)`);
+      onLog({
+        package: id,
+        stream: "stdout",
+        line: this.L("Successfully installed", "Installation réussie"),
+      });
+      onLog({
+        package: id,
+        stream: "status",
+        line: this.L("Done: installation succeeded.", "Terminé : installation réussie."),
+      });
+      details.push(this.L(`${id}: installed (simulation)`, `${id} : installé (simulation)`));
     }
     return {
       ok: true,
-      title: "Installation winget terminée",
-      message: `${packages.length} installée(s) · 0 déjà présente(s) · 0 échec(s).`,
+      title: this.L("winget installation complete", "Installation winget terminée"),
+      message: this.L(
+        `${packages.length} installed · 0 already present · 0 failed.`,
+        `${packages.length} installée(s) · 0 déjà présente(s) · 0 échec(s).`,
+      ),
       dryRun: false,
       commands,
       details,
@@ -685,29 +822,37 @@ class MockBackend implements Backend {
     downloadText(filename, `${JSON.stringify(payload, null, 2)}\n`, "application/json");
     return {
       ok: true,
-      title: "Sélection exportée",
-      message: `${packages.length} application(s) exportée(s) en JSON (démo).`,
+      title: this.L("Selection exported", "Sélection exportée"),
+      message: this.L(
+        `${packages.length} application(s) exported to JSON (demo).`,
+        `${packages.length} application(s) exportée(s) en JSON (démo).`,
+      ),
       dryRun: false,
       commands: [],
-      details: ["Téléchargement navigateur déclenché en mode démo."],
+      details: [this.L("Browser download triggered in demo mode.", "Téléchargement navigateur déclenché en mode démo.")],
       path: `C:\\Users\\Maxime\\Documents\\WinOps\\Exports\\${filename}`,
       data: payload,
     };
   }
 
   async getLicenseReport(): Promise<LicensesInfo> {
-    return clone(MOCK_AUDIT.licenses);
+    return clone(this.localizeAudit(MOCK_AUDIT).licenses);
   }
 
   private validatePolicyRequest(request: BrowserPolicyRequest): void {
     for (const target of request.targets) {
       if (!["firefox", "chrome", "brave", "edge"].includes(target)) {
-        throw new Error(`Cible navigateur inconnue : « ${target} ».`);
+        throw new Error(this.L(`Unknown browser target: "${target}".`, `Cible navigateur inconnue : « ${target} ».`));
       }
     }
     for (const id of request.extensions) {
       if (!CONFIG.browsers.extensions.some((ext) => ext.id === id)) {
-        throw new Error(`Extension inconnue dans config/browsers.json : « ${id} ».`);
+        throw new Error(
+          this.L(
+            `Unknown extension in config/browsers.json: "${id}".`,
+            `Extension inconnue dans config/browsers.json : « ${id} ».`,
+          ),
+        );
       }
     }
   }
@@ -720,7 +865,11 @@ class MockBackend implements Backend {
     const commands: string[] = [];
     const summary: string[] = [];
     const labels: Record<string, string> = { firefox: "Firefox", chrome: "Chrome", brave: "Brave", edge: "Edge" };
-    summary.push(targets.length === 0 ? "Aucune cible sélectionnée" : `Cibles : ${targets.map((t) => labels[t]).join(", ")}`);
+    summary.push(
+      targets.length === 0
+        ? this.L("No target selected", "Aucune cible sélectionnée")
+        : this.L(`Targets: ${targets.map((t) => labels[t]).join(", ")}`, `Cibles : ${targets.map((t) => labels[t]).join(", ")}`),
+    );
 
     if (targets.includes("firefox")) {
       const content = buildFirefoxPolicies(request);
@@ -745,15 +894,22 @@ class MockBackend implements Backend {
       }
       panes.push({
         id: "chromium",
-        label: "Chromium · registre",
+        label: this.L("Chromium · registry", "Chromium · registre"),
         pathHint: hints.join("  ·  "),
         content: JSON.stringify(document, null, 2),
       });
     }
 
-    if (extensions.length > 0) summary.push(`Extensions : ${extensions.map((ext) => ext.name).join(", ")}`);
-    if (request.disableTelemetry) summary.push("Télémétrie désactivée");
-    if (request.disableSuggestions) summary.push("Suggestions désactivées");
+    if (extensions.length > 0) {
+      summary.push(
+        this.L(
+          `Extensions: ${extensions.map((ext) => ext.name).join(", ")}`,
+          `Extensions : ${extensions.map((ext) => ext.name).join(", ")}`,
+        ),
+      );
+    }
+    if (request.disableTelemetry) summary.push(this.L("Telemetry disabled", "Télémétrie désactivée"));
+    if (request.disableSuggestions) summary.push(this.L("Suggestions disabled", "Suggestions désactivées"));
     return { panes, commands, summary };
   }
 
@@ -772,13 +928,23 @@ class MockBackend implements Backend {
   ): Promise<OperationResult> {
     const preview = this.buildPolicyPreview(request);
     if (request.targets.length === 0) {
-      return { ok: false, title: "Aucune cible", message: "Sélectionnez au moins un navigateur cible.", dryRun, commands: preview.commands, details: [] };
+      return {
+        ok: false,
+        title: this.L("No target", "Aucune cible"),
+        message: this.L("Select at least one target browser.", "Sélectionnez au moins un navigateur cible."),
+        dryRun,
+        commands: preview.commands,
+        details: [],
+      };
     }
     if (dryRun) {
       return {
         ok: true,
-        title: "Aperçu — policies navigateurs",
-        message: "Les fichiers et clés de registre ci-dessous seraient écrits. Une sauvegarde de l'état existant serait créée avant toute écriture.",
+        title: this.L("Preview — browser policies", "Aperçu — policies navigateurs"),
+        message: this.L(
+          "The files and registry keys below would be written. A backup of the existing state would be created before any writes.",
+          "Les fichiers et clés de registre ci-dessous seraient écrits. Une sauvegarde de l'état existant serait créée avant toute écriture.",
+        ),
         dryRun: true,
         commands: preview.commands,
         details: preview.summary,
@@ -799,8 +965,11 @@ class MockBackend implements Backend {
     store(STORAGE.policy, state);
     return {
       ok: true,
-      title: "Policies navigateurs appliquées",
-      message: `${targets.length} cible(s) configurée(s) (${chromiumCount} Chromium · ${chromiumCount * valueCount} valeur(s) de registre) — simulation en mode démo.`,
+      title: this.L("Browser policies applied", "Policies navigateurs appliquées"),
+      message: this.L(
+        `${targets.length} target(s) configured (${chromiumCount} Chromium · ${chromiumCount * valueCount} registry value(s)) — simulation in demo mode.`,
+        `${targets.length} cible(s) configurée(s) (${chromiumCount} Chromium · ${chromiumCount * valueCount} valeur(s) de registre) — simulation en mode démo.`,
+      ),
       dryRun: false,
       commands: preview.commands,
       details: preview.summary,
@@ -811,7 +980,14 @@ class MockBackend implements Backend {
   async revertBrowserPolicies(dryRun: boolean, createRestorePoint: boolean): Promise<OperationResult> {
     const state = this.policyState();
     if (!state.hasBackup) {
-      return { ok: true, title: "Aucune sauvegarde", message: "Aucune policy navigateur sauvegardée : rien à restaurer.", dryRun, commands: [], details: [] };
+      return {
+        ok: true,
+        title: this.L("No backup", "Aucune sauvegarde"),
+        message: this.L("No browser policy saved: nothing to restore.", "Aucune policy navigateur sauvegardée : rien à restaurer."),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
     const commands = [
       `Remove-Item -LiteralPath '${state.firefoxPath ?? FIREFOX_PATH}' -Force`,
@@ -820,8 +996,11 @@ class MockBackend implements Backend {
     if (dryRun) {
       return {
         ok: true,
-        title: "Aperçu — revert policies",
-        message: "L'état sauvegardé serait restauré. Aucune écriture réelle en Dry-Run.",
+        title: this.L("Preview — revert policies", "Aperçu — revert policies"),
+        message: this.L(
+          "The saved state would be restored. No real writes in Dry-Run.",
+          "L'état sauvegardé serait restauré. Aucune écriture réelle en Dry-Run.",
+        ),
         dryRun: true,
         commands,
         details: [],
@@ -830,8 +1009,11 @@ class MockBackend implements Backend {
     store(STORAGE.policy, { hasBackup: false, registryEntries: 0 } satisfies DemoPolicyState);
     return {
       ok: true,
-      title: "Policies navigateurs restaurées",
-      message: "Fichier Firefox et clés de registre restaurés vers leur état d'origine (simulation en mode démo).",
+      title: this.L("Browser policies restored", "Policies navigateurs restaurées"),
+      message: this.L(
+        "Firefox file and registry keys restored to their original state (simulation in demo mode).",
+        "Fichier Firefox et clés de registre restaurés vers leur état d'origine (simulation en mode démo).",
+      ),
       dryRun: false,
       commands,
       details: [],
@@ -840,56 +1022,97 @@ class MockBackend implements Backend {
   }
 
   async listUsers(): Promise<LocalUser[]> {
-    return clone(this.users());
+    return clone(this.users().map((user) => this.localizeUser(user)));
   }
 
   async createLocalUser(request: CreateUserRequest, dryRun: boolean): Promise<OperationResult> {
     const username = request.username.trim();
     const fullName = request.fullName.trim();
     const role = request.role;
+    const accountDescription = this.L("Local account created by WinOps", "Compte local créé par WinOps");
     const commands: string[] = [];
-    let create = `New-LocalUser -Name '${username}' -Password (ConvertTo-SecureString $env:WINOPS_NEW_USER_PASSWORD -AsPlainText -Force) -Description 'Compte local créé par WinOps' -AccountNeverExpires`;
+    let create = `New-LocalUser -Name '${username}' -Password (ConvertTo-SecureString $env:WINOPS_NEW_USER_PASSWORD -AsPlainText -Force) -Description '${accountDescription}' -AccountNeverExpires`;
     if (fullName) create += ` -FullName '${fullName.replace(/'/g, "''")}'`;
     commands.push(create);
     if (role === "admin") {
       commands.push(`$group = Get-LocalGroup -SID 'S-1-5-32-544'; Add-LocalGroupMember -Group $group -Member '${username}'`);
     }
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$/.test(username) || username.endsWith(".")) {
-      return { ok: false, title: "Champs invalides", message: "Nom d'utilisateur invalide : 1 à 20 caractères (lettres, chiffres, point, tiret, underscore).", dryRun, commands: [], details: [] };
+      return {
+        ok: false,
+        title: this.L("Invalid fields", "Champs invalides"),
+        message: this.L(
+          "Invalid username: 1 to 20 characters (letters, digits, dot, hyphen, underscore).",
+          "Nom d'utilisateur invalide : 1 à 20 caractères (lettres, chiffres, point, tiret, underscore).",
+        ),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
     if (request.password.length < 8) {
-      return { ok: false, title: "Champs invalides", message: "Le mot de passe doit contenir au moins 8 caractères.", dryRun, commands: [], details: [] };
+      return {
+        ok: false,
+        title: this.L("Invalid fields", "Champs invalides"),
+        message: this.L("Password must be at least 8 characters.", "Le mot de passe doit contenir au moins 8 caractères."),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
     if (dryRun) {
       return {
         ok: true,
-        title: "Aperçu — création du compte local",
-        message: `Le compte local « ${username} » (${role === "admin" ? "administrateur" : "standard"}) serait créé. Le mot de passe serait transmis par variable d'environnement, jamais en argument.`,
+        title: this.L("Preview — local account creation", "Aperçu — création du compte local"),
+        message: this.L(
+          `Local account "${username}" (${role === "admin" ? "administrator" : "standard"}) would be created. The password would be passed via an environment variable, never as an argument.`,
+          `Le compte local « ${username} » (${role === "admin" ? "administrateur" : "standard"}) serait créé. Le mot de passe serait transmis par variable d'environnement, jamais en argument.`,
+        ),
         dryRun: true,
         commands,
-        details: ["Aucun compte n'est créé en mode Dry-Run."],
+        details: [this.L("No account is created in Dry-Run mode.", "Aucun compte n'est créé en mode Dry-Run.")],
       };
     }
-    const users = this.users();
+    const users = this.users().map((user) => this.localizeUser(user));
     if (users.some((user) => user.username.toLowerCase() === username.toLowerCase())) {
-      return { ok: false, title: "Création du compte impossible", message: `Windows a refusé la création de « ${username} » : un compte local porte déjà ce nom.`, dryRun: false, commands, details: [] };
+      return {
+        ok: false,
+        title: this.L("Account creation failed", "Création du compte impossible"),
+        message: this.L(
+          `Windows refused to create "${username}": a local account already uses that name.`,
+          `Windows a refusé la création de « ${username} » : un compte local porte déjà ce nom.`,
+        ),
+        dryRun: false,
+        commands,
+        details: [],
+      };
     }
     users.push({
       username,
       fullName,
       enabled: true,
       isAdmin: role === "admin",
-      description: "Compte local créé par WinOps",
+      description: accountDescription,
       lastLogon: null,
     });
     this.saveUsers(users);
     return {
       ok: true,
-      title: "Compte local créé",
-      message: `Le compte « ${username} » a été créé avec le rôle ${role === "admin" ? "Administrateur" : "Standard"} (démonstration).`,
+      title: this.L("Local account created", "Compte local créé"),
+      message: this.L(
+        `Account "${username}" was created with the ${role === "admin" ? "Administrator" : "Standard"} role (demo).`,
+        `Le compte « ${username} » a été créé avec le rôle ${role === "admin" ? "Administrateur" : "Standard"} (démonstration).`,
+      ),
       dryRun: false,
       commands,
-      details: [role === "admin" ? "Le compte est membre du groupe Administrateurs (S-1-5-32-544)." : "Le compte est un compte utilisateur standard."],
+      details: [
+        role === "admin"
+          ? this.L(
+              "The account is a member of the Administrators group (S-1-5-32-544).",
+              "Le compte est membre du groupe Administrateurs (S-1-5-32-544).",
+            )
+          : this.L("The account is a standard user account.", "Le compte est un compte utilisateur standard."),
+      ],
     };
   }
 
@@ -914,14 +1137,26 @@ class MockBackend implements Backend {
   async applyTweak(id: string, dryRun: boolean, createRestorePoint: boolean): Promise<OperationResult> {
     const tweak: Tweak | undefined = CONFIG.tweaks.tweaks.find((item) => item.id === id);
     if (!tweak) {
-      return { ok: false, title: "Tweak inconnu", message: `Aucun tweak déclaré avec l'identifiant « ${id} ».`, dryRun, commands: [], details: [] };
+      return {
+        ok: false,
+        title: this.L("Unknown tweak", "Tweak inconnu"),
+        message: this.L(`No tweak declared with identifier "${id}".`, `Aucun tweak déclaré avec l'identifiant « ${id} ».`),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
+    const tweakLabel = loc(tweak.label, tweak.labelFr, this.language);
+    const tweakNote = loc(tweak.note, tweak.noteFr, this.language) || null;
     const commands = tweak.apply.map(registryCommand);
     if (dryRun) {
       return {
         ok: true,
-        title: `Aperçu — ${tweak.label}`,
-        message: `${tweak.apply.length} valeur(s) de registre seraient écrites (risque ${riskLabel(tweak.risk).toLowerCase()}). L'état d'origine serait sauvegardé dans rollback-log.json avant écriture.`,
+        title: this.L(`Preview — ${tweakLabel}`, `Aperçu — ${tweakLabel}`),
+        message: this.L(
+          `${tweak.apply.length} registry value(s) would be written (risk ${riskLabel(tweak.risk).toLowerCase()}). The original state would be saved to rollback-log.json before writing.`,
+          `${tweak.apply.length} valeur(s) de registre seraient écrites (risque ${riskLabel(tweak.risk).toLowerCase()}). L'état d'origine serait sauvegardé dans rollback-log.json avant écriture.`,
+        ),
         dryRun: true,
         commands,
         details: [],
@@ -929,7 +1164,17 @@ class MockBackend implements Backend {
     }
     const applied = new Set(this.appliedSet());
     if (applied.has(tweak.id)) {
-      return { ok: true, title: "Tweak déjà appliqué", message: `Les valeurs de « ${tweak.label} » sont déjà présentes. Aucune écriture effectuée.`, dryRun: false, commands, details: [] };
+      return {
+        ok: true,
+        title: this.L("Tweak already applied", "Tweak déjà appliqué"),
+        message: this.L(
+          `The values for "${tweakLabel}" are already present. No write performed.`,
+          `Les valeurs de « ${tweakLabel} » sont déjà présentes. Aucune écriture effectuée.`,
+        ),
+        dryRun: false,
+        commands,
+        details: [],
+      };
     }
     const log = this.rollbackLog();
     const entryId = `tweak-${Date.now()}`;
@@ -950,22 +1195,27 @@ class MockBackend implements Backend {
       timestamp: nowIso(),
       kind: "tweak",
       target: tweak.id,
-      label: tweak.label,
+      label: tweakLabel,
       risk: tweak.risk,
       reverted: false,
       reversible: true,
       changes,
-      note: tweak.note ?? null,
+      note: tweakNote,
     });
     applied.add(tweak.id);
     this.saveRollback(log);
     this.saveApplied([...applied]);
     const details: string[] = [];
-    if (tweak.note) details.push(`${tweak.note} (simulation en mode démo)`);
+    if (tweakNote) {
+      details.push(this.L(`${tweakNote} (simulation in demo mode)`, `${tweakNote} (simulation en mode démo)`));
+    }
     return {
       ok: true,
-      title: "Tweak appliqué",
-      message: `« ${tweak.label} » appliqué (${tweak.apply.length} valeur(s)). L'état d'origine est enregistré dans rollback-log.json (démonstration).`,
+      title: this.L("Tweak applied", "Tweak appliqué"),
+      message: this.L(
+        `"${tweakLabel}" applied (${tweak.apply.length} value(s)). Original state recorded in rollback-log.json (demo).`,
+        `« ${tweakLabel} » appliqué (${tweak.apply.length} valeur(s)). L'état d'origine est enregistré dans rollback-log.json (démonstration).`,
+      ),
       dryRun: false,
       commands,
       details,
@@ -980,39 +1230,81 @@ class MockBackend implements Backend {
     if (entryId) {
       const found = log.entries.find((entry) => entry.id === entryId);
       if (!found) {
-        return { ok: false, title: "Entrée introuvable", message: "Cette entrée du journal de rollback n'existe plus.", dryRun, commands: [], details: [] };
+        return {
+          ok: false,
+          title: this.L("Entry not found", "Entrée introuvable"),
+          message: this.L(
+            "This rollback log entry no longer exists.",
+            "Cette entrée du journal de rollback n'existe plus.",
+          ),
+          dryRun,
+          commands: [],
+          details: [],
+        };
       }
       if (found.reverted) {
-        return { ok: true, title: "Rien à restaurer", message: "Cette modification est déjà restaurée.", dryRun, commands: [], details: [] };
+        return {
+          ok: true,
+          title: this.L("Nothing to restore", "Rien à restaurer"),
+          message: this.L("This change is already reverted.", "Cette modification est déjà restaurée."),
+          dryRun,
+          commands: [],
+          details: [],
+        };
       }
       selected = [found];
     } else {
       selected = [...log.entries].reverse().filter((entry) => !entry.reverted);
     }
     if (selected.length === 0) {
-      return { ok: true, title: "Rien à restaurer", message: "Toutes les modifications sont déjà restaurées.", dryRun, commands: [], details: [] };
+      return {
+        ok: true,
+        title: this.L("Nothing to restore", "Rien à restaurer"),
+        message: this.L("All changes are already reverted.", "Toutes les modifications sont déjà restaurées."),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
-    const skipped = selected.filter((entry) => !entry.reversible || entry.changes.length === 0).map((entry) => `${entry.label} : non réversible automatiquement`);
+    const skipped = selected
+      .filter((entry) => !entry.reversible || entry.changes.length === 0)
+      .map((entry) => this.L(`${entry.label}: not automatically reversible`, `${entry.label} : non réversible automatiquement`));
     const reversible = selected.filter((entry) => entry.reversible && entry.changes.length > 0);
     if (entryId && reversible.length === 0) {
       return {
         ok: false,
-        title: "Rollback impossible",
-        message: "Cette modification (suppression Appx) n'est pas réversible automatiquement. Réinstallez l'application depuis le Microsoft Store, winget ou un package offline.",
+        title: this.L("Rollback impossible", "Rollback impossible"),
+        message: this.L(
+          "This change (Appx removal) is not automatically reversible. Reinstall the application from the Microsoft Store, winget or an offline package.",
+          "Cette modification (suppression Appx) n'est pas réversible automatiquement. Réinstallez l'application depuis le Microsoft Store, winget ou un package offline.",
+        ),
         dryRun,
         commands: [],
         details: [],
       };
     }
     if (reversible.length === 0) {
-      return { ok: true, title: "Rien à restaurer automatiquement", message: "Les modifications en attente (Appx) ne sont pas réversibles automatiquement.", dryRun, commands: [], details: skipped };
+      return {
+        ok: true,
+        title: this.L("Nothing to restore automatically", "Rien à restaurer automatiquement"),
+        message: this.L(
+          "Pending changes (Appx) are not automatically reversible.",
+          "Les modifications en attente (Appx) ne sont pas réversibles automatiquement.",
+        ),
+        dryRun,
+        commands: [],
+        details: skipped,
+      };
     }
     const commands = reversible.flatMap((entry) => this.restoreCommands(entry));
     if (dryRun) {
       return {
         ok: true,
-        title: "Aperçu — rollback",
-        message: `${reversible.length} modification(s) seraient restaurées vers leur état d'origine (${commands.length} valeur(s) de registre). Aucune écriture réelle en Dry-Run.`,
+        title: this.L("Preview — rollback", "Aperçu — rollback"),
+        message: this.L(
+          `${reversible.length} change(s) would be restored to their original state (${commands.length} registry value(s)). No real write in Dry-Run.`,
+          `${reversible.length} modification(s) seraient restaurées vers leur état d'origine (${commands.length} valeur(s) de registre). Aucune écriture réelle en Dry-Run.`,
+        ),
         dryRun: true,
         commands,
         details: skipped,
@@ -1029,8 +1321,14 @@ class MockBackend implements Backend {
     const ok = true;
     return {
       ok,
-      title: skipped.length > 0 ? "Rollback terminé (Appx ignorés)" : "Rollback terminé",
-      message: `${reversible.length} modification(s) restaurée(s) vers leur état d'origine (démonstration).`,
+      title:
+        skipped.length > 0
+          ? this.L("Rollback complete (Appx skipped)", "Rollback terminé (Appx ignorés)")
+          : this.L("Rollback complete", "Rollback terminé"),
+      message: this.L(
+        `${reversible.length} change(s) restored to their original state (demo).`,
+        `${reversible.length} modification(s) restaurée(s) vers leur état d'origine (démonstration).`,
+      ),
       dryRun: false,
       commands,
       details: skipped,
@@ -1042,19 +1340,39 @@ class MockBackend implements Backend {
   async removeAppx(packageFamilyNames: string[], dryRun: boolean, createRestorePoint: boolean): Promise<OperationResult> {
     const families = [...new Set(packageFamilyNames)];
     if (families.length === 0) {
-      return { ok: false, title: "Aucun package", message: "Sélectionnez au moins un package de l'allowlist.", dryRun, commands: [], details: [] };
+      return {
+        ok: false,
+        title: this.L("No package", "Aucun package"),
+        message: this.L("Select at least one package from the allowlist.", "Sélectionnez au moins un package de l'allowlist."),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
     const allowlist = new Map(CONFIG.tweaks.appxAllowlist.map((entry: AppxEntry) => [entry.packageFamily, entry]));
     const refused = families.filter((family) => !allowlist.has(family));
     if (refused.length > 0) {
-      return { ok: false, title: "Suppression refusée", message: `Package(s) hors allowlist : ${refused.join(", ")}. Aucune suppression n'a été effectuée.`, dryRun, commands: [], details: [] };
+      return {
+        ok: false,
+        title: this.L("Removal refused", "Suppression refusée"),
+        message: this.L(
+          `Package(s) outside the allowlist: ${refused.join(", ")}. No removal was performed.`,
+          `Package(s) hors allowlist : ${refused.join(", ")}. Aucune suppression n'a été effectuée.`,
+        ),
+        dryRun,
+        commands: [],
+        details: [],
+      };
     }
     const commands = debloatCommands(families);
     if (dryRun) {
       return {
         ok: true,
-        title: "Aperçu — suppression Appx",
-        message: `${families.length} package(s) de l'allowlist seraient retirés pour tous les comptes, ainsi que leur provisioning. Suppression non réversible automatiquement.`,
+        title: this.L("Preview — Appx removal", "Aperçu — suppression Appx"),
+        message: this.L(
+          `${families.length} allowlist package(s) would be removed for all accounts, along with their provisioning. Not automatically reversible.`,
+          `${families.length} package(s) de l'allowlist seraient retirés pour tous les comptes, ainsi que leur provisioning. Suppression non réversible automatiquement.`,
+        ),
         dryRun: true,
         commands,
         details: [],
@@ -1071,23 +1389,32 @@ class MockBackend implements Backend {
         timestamp: nowIso(),
         kind: "appx",
         target: family,
-        label: `Appx · ${meta.label}`,
+        label: `Appx · ${loc(meta.label, meta.labelFr, this.language)}`,
         risk: meta.risk as Risk,
         reverted: false,
         reversible: false,
         changes: [],
-        note: "Suppression Appx non réversible automatiquement. Réinstallation via Microsoft Store, winget ou package offline.",
+        note: this.L(
+          "Appx removal is not automatically reversible. Reinstall from the Microsoft Store, winget or an offline package.",
+          "Suppression Appx non réversible automatiquement. Réinstallation via Microsoft Store, winget ou package offline.",
+        ),
       });
       added += 1;
     }
     this.saveRollback(log);
     return {
       ok: true,
-      title: "Debloat terminé",
-      message: `${families.length} package(s) retiré(s) pour tous les comptes (simulation en mode démo).`,
+      title: this.L("Debloat complete", "Debloat terminé"),
+      message: this.L(
+        `${families.length} package(s) removed for all accounts (simulation in demo mode).`,
+        `${families.length} package(s) retiré(s) pour tous les comptes (simulation en mode démo).`,
+      ),
       dryRun: false,
       commands,
-      details: [`${families.length} famille(s) traitée(s)`, "Suppression non réversible automatiquement."],
+      details: [
+        this.L(`${families.length} family(ies) processed`, `${families.length} famille(s) traitée(s)`),
+        this.L("Not automatically reversible.", "Suppression non réversible automatiquement."),
+      ],
       restorePoint: this.demoRestorePoint(createRestorePoint),
       data: { removed: families, families },
     };

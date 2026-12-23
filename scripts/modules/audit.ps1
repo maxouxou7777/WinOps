@@ -1,8 +1,17 @@
 ﻿[CmdletBinding()]
 param(
     [ValidateSet('audit', 'licenses')]
-    [string]$Mode = 'audit'
+    [string]$Mode = 'audit',
+
+    [ValidateSet('en', 'fr')]
+    [string]$Language = 'en'
 )
+
+function T {
+    param([string]$En, [string]$Fr)
+    if ($Language -eq 'fr') { return $Fr }
+    return $En
+}
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -21,14 +30,14 @@ function Get-RegValue {
 function Convert-LicenseStatus {
     param([int]$Code)
     switch ($Code) {
-        1 { return 'Activé' }
-        0 { return 'Non activé' }
-        2 { return 'Période de grâce' }
-        3 { return 'Période de grâce' }
-        4 { return 'Période de grâce' }
-        5 { return 'Notification' }
-        6 { return 'Grâce étendue' }
-        default { return "Statut $Code" }
+        1 { return (T 'Activated' 'Activé') }
+        0 { return (T 'Not activated' 'Non activé') }
+        2 { return (T 'Grace period' 'Période de grâce') }
+        3 { return (T 'Grace period' 'Période de grâce') }
+        4 { return (T 'Grace period' 'Période de grâce') }
+        5 { return (T 'Notification' 'Notification') }
+        6 { return (T 'Extended grace' 'Grâce étendue') }
+        default { return (T "Status $Code" "Statut $Code") }
     }
 }
 
@@ -36,12 +45,12 @@ function Convert-LicenseChannel {
     param([string]$Channel, [string]$Description)
     $raw = $Channel
     if ([string]::IsNullOrWhiteSpace($raw)) { $raw = $Description }
-    if ([string]::IsNullOrWhiteSpace($raw)) { return 'Inconnu' }
+    if ([string]::IsNullOrWhiteSpace($raw)) { return (T 'Unknown' 'Inconnu') }
     $upper = $raw.ToUpperInvariant()
     if ($upper -match 'VOLUME') { return 'Volume' }
     if ($upper -match 'OEM') { return 'OEM' }
     if ($upper -match 'RETAIL') { return 'Retail' }
-    return 'Inconnu'
+    return (T 'Unknown' 'Inconnu')
 }
 
 function Get-MemoryTypeName {
@@ -85,10 +94,10 @@ function Get-LicensingSnapshot {
         }
     } else {
         $windows = [pscustomobject]@{
-            status       = 'Non détecté'
+            status       = (T 'Not detected' 'Non détecté')
             statusCode   = -1
             isActive     = $false
-            channel      = 'Inconnu'
+            channel      = (T 'Unknown' 'Inconnu')
             partialKey   = ''
             productName  = ''
             description  = ''
@@ -123,19 +132,20 @@ function Get-LicensingSnapshot {
         }
     }
 
-    $officeActive = @($officeEntries | Where-Object { $_.status -eq 'Activé' }).Count -gt 0
+    $officeActiveStatus = Convert-LicenseStatus 1
+    $officeActive = @($officeEntries | Where-Object { $_.status -eq $officeActiveStatus }).Count -gt 0
     if (-not $officeInstalled -and $officeEntries.Count -eq 0) {
         $officeStatus = 'not_installed'
-        $officeSummary = 'Office non détecté'
+        $officeSummary = T 'Office not detected' 'Office non détecté'
     } elseif ($officeActive) {
         $officeStatus = 'licensed'
-        $officeSummary = 'Licence Office active'
+        $officeSummary = T 'Office license active' 'Licence Office active'
     } elseif ($officeEntries.Count -gt 0) {
         $officeStatus = 'unlicensed'
-        $officeSummary = 'Office installé, licence non active'
+        $officeSummary = T 'Office installed, license not active' 'Office installé, licence non active'
     } else {
         $officeStatus = 'unknown'
-        $officeSummary = 'Office installé — licence par abonnement ou compte (non lisible via SPP)'
+        $officeSummary = T 'Office installed — subscription or account license (not readable via SPP)' 'Office installé — licence par abonnement ou compte (non lisible via SPP)'
     }
 
     $office = [pscustomobject]@{
@@ -298,16 +308,16 @@ try {
 
 $updateTone = 'ok'
 if ($autoUpdateDisabled) {
-    $updateStatus = 'Mises à jour automatiques désactivées'
+    $updateStatus = T 'Automatic updates disabled' 'Mises à jour automatiques désactivées'
     $updateTone = 'error'
 } elseif ($pendingReboot) {
-    $updateStatus = 'Redémarrage requis pour finaliser les mises à jour'
+    $updateStatus = T 'Restart required to finish updates' 'Redémarrage requis pour finaliser les mises à jour'
     $updateTone = 'warning'
 } elseif ($serviceState -eq 'Running') {
-    $updateStatus = 'Service Windows Update actif'
+    $updateStatus = T 'Windows Update service running' 'Service Windows Update actif'
     $updateTone = 'ok'
 } else {
-    $updateStatus = 'Service Windows Update arrêté'
+    $updateStatus = T 'Windows Update service stopped' 'Service Windows Update arrêté'
     $updateTone = 'warning'
 }
 

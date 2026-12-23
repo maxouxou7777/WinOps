@@ -24,8 +24,156 @@ import {
   formatUptime,
   phoneKey,
 } from "../lib/format";
+import { dateLocale } from "../lib/i18n";
 import type { DiskInfo } from "../lib/types";
 import { useApp } from "../state/app-context";
+
+const COPY = {
+  en: {
+    refresh: "Refresh",
+    title: "System audit",
+    subtitle: "Hardware, system and licenses inventory — read-only, no changes are applied.",
+    unavailableTitle: "Audit unavailable",
+    unavailableDescription: "The backend did not return a report.",
+    relaunch: "Run audit again",
+    refreshFailed: (error: string) =>
+      `Last refresh failed: ${error}. Displayed data is from the previous audit.`,
+    hostSummary: "Host",
+    cpuSummaryLabel: "CPU",
+    memorySummaryLabel: "Memory",
+    storageSummaryLabel: "Storage",
+    windowsLicense: "Windows license",
+    buildHint: (product: string, build: string) => `${product} · build ${build}`,
+    cpuSummary: (cores: number, threads: number) =>
+      `${cores} core${cores === 1 ? "" : "s"} · ${threads} thread${threads === 1 ? "" : "s"}`,
+    modules: (count: number) => `${count} module${count === 1 ? "" : "s"}`,
+    freeValue: (value: string) => `${value} free`,
+    storageHint: (total: string, freePercent: string) => `on ${total} · ${freePercent} free`,
+    licenseHint: (channel: string, key: string) => `${channel} · key ${key}`,
+    hardware: "Hardware",
+    processor: "Processor",
+    processorNotDetected: "Processor not detected",
+    cpuDetail: (cores: number, threads: number, maxClock: string) =>
+      `${cores} core${cores === 1 ? "" : "s"} · ${threads} thread${threads === 1 ? "" : "s"} · ${maxClock} max`,
+    unknownManufacturer: "unknown manufacturer",
+    unknownPartNumber: "unknown part number",
+    gpuLabel: (count: number) => (count > 1 ? "Graphics cards" : "Graphics card"),
+    noGpu: "No graphics card detected.",
+    driver: "Driver",
+    used: (percent: string) => `${percent} used`,
+    unnamed: "Unnamed",
+    disksTitle: (count: number) => `Disks · ${count}`,
+    diskColumns: {
+      drive: "Drive",
+      volume: "Volume",
+      free: "Free",
+      total: "Total",
+      usage: "Usage",
+    },
+    noDisks: "No logical disk detected.",
+    systemUpdates: "System & updates",
+    edition: "Edition",
+    version: "Version",
+    build: "Build",
+    architecture: "Architecture",
+    hostField: "Host",
+    upSince: "Up since",
+    installedOn: "Installed on",
+    model: "Model",
+    rebootRequired: "Reboot required",
+    service: "Service",
+    startup: "startup",
+    latestHotfix: "Latest hotfix:",
+    noHotfix: "none detected",
+    licenses: "Licenses",
+    channel: "Channel",
+    partialKey: "Partial key",
+    sppStatus: "SPP status",
+    noWindowsProduct: "No Windows product found in SoftwareLicensingProduct.",
+    officeActive: "Active",
+    officeReview: "Needs review",
+    officeAbsent: "Not installed",
+    c2rMissing: "Click-to-Run product not reported",
+    officeNoEntries:
+      "No Office entry with a partial key in SPP. A Microsoft 365 license is usually tied to an account and does not appear in this query.",
+    officeNotInstalled:
+      "No Office Click-to-Run installation or local Office license detected on this machine.",
+    lastAudit: (date: string) => `Last audit: ${date}`,
+    readOnly: "Read-only · no data sent",
+  },
+  fr: {
+    refresh: "Actualiser",
+    title: "Audit du poste",
+    subtitle:
+      "Inventaire matériel, système et licences — lecture seule, aucune modification n'est appliquée.",
+    unavailableTitle: "Audit indisponible",
+    unavailableDescription: "Le backend n'a pas renvoyé de rapport.",
+    relaunch: "Relancer l'audit",
+    refreshFailed: (error: string) =>
+      `Dernier rafraîchissement en échec : ${error}. Les données affichées sont celles de l'audit précédent.`,
+    hostSummary: "Poste",
+    cpuSummaryLabel: "Processeur",
+    memorySummaryLabel: "Mémoire",
+    storageSummaryLabel: "Stockage",
+    windowsLicense: "Licence Windows",
+    buildHint: (product: string, build: string) => `${product} · build ${build}`,
+    cpuSummary: (cores: number, threads: number) => `${cores} cœurs · ${threads} threads`,
+    modules: (count: number) => `${count} module(s)`,
+    freeValue: (value: string) => `${value} libres`,
+    storageHint: (total: string, freePercent: string) => `sur ${total} · ${freePercent} libre`,
+    licenseHint: (channel: string, key: string) => `${channel} · clé ${key}`,
+    hardware: "Matériel",
+    processor: "Processeur",
+    processorNotDetected: "Processeur non détecté",
+    cpuDetail: (cores: number, threads: number, maxClock: string) =>
+      `${cores} cœurs · ${threads} threads · ${maxClock} max`,
+    unknownManufacturer: "fabricant inconnu",
+    unknownPartNumber: "référence inconnue",
+    gpuLabel: (count: number) => `Carte${count > 1 ? "s" : ""} graphique${count > 1 ? "s" : ""}`,
+    noGpu: "Aucune carte graphique détectée.",
+    driver: "Driver",
+    used: (percent: string) => `${percent} utilisé`,
+    unnamed: "Sans nom",
+    disksTitle: (count: number) => `Disques · ${count}`,
+    diskColumns: {
+      drive: "Lect.",
+      volume: "Volume",
+      free: "Libre",
+      total: "Total",
+      usage: "Occupation",
+    },
+    noDisks: "Aucun disque logique détecté.",
+    systemUpdates: "Système & mise à jour",
+    edition: "Édition",
+    version: "Version",
+    build: "Build",
+    architecture: "Architecture",
+    hostField: "Hôte",
+    upSince: "Démarré depuis",
+    installedOn: "Installé le",
+    model: "Modèle",
+    rebootRequired: "Redémarrage requis",
+    service: "Service",
+    startup: "démarrage",
+    latestHotfix: "Dernier correctif :",
+    noHotfix: "aucun correctif détecté",
+    licenses: "Licences",
+    channel: "Canal",
+    partialKey: "Clé partielle",
+    sppStatus: "Statut SPP",
+    noWindowsProduct: "Aucun produit Windows localisé dans SoftwareLicensingProduct.",
+    officeActive: "Actif",
+    officeReview: "À vérifier",
+    officeAbsent: "Absent",
+    c2rMissing: "Produit Click-to-Run non renseigné",
+    officeNoEntries:
+      "Aucune entrée Office avec clé partielle dans SPP. Une licence Microsoft 365 est généralement liée à un compte et n'apparaît pas dans cette requête.",
+    officeNotInstalled:
+      "Aucune installation Office Click-to-Run ou licence Office locale détectée sur ce poste.",
+    lastAudit: (date: string) => `Dernier audit : ${date}`,
+    readOnly: "Lecture seule · aucune donnée envoyée",
+  },
+};
 
 function SummaryCell({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
@@ -75,20 +223,22 @@ function diskTone(freePercent: number): "accent" | "warning" | "danger" {
 }
 
 function DiskRow({ disk }: { disk: DiskInfo }) {
+  const { language } = useApp();
+  const c = COPY[language];
   const freePercent = disk.sizeBytes > 0 ? (disk.freeBytes / disk.sizeBytes) * 100 : 0;
   const usedPercent = Math.max(0, Math.min(100, 100 - freePercent));
   return (
     <div className="grid grid-cols-[40px_minmax(0,1fr)_82px_82px_128px] items-center gap-2.5 border-t border-border/70 px-3.5 py-2 text-xs">
       <span className="font-mono text-[12px] text-text">{disk.deviceId}</span>
-      <span className="truncate text-muted" title={disk.volumeName || "Sans nom"}>
-        {disk.volumeName || "Sans nom"}
+      <span className="truncate text-muted" title={disk.volumeName || c.unnamed}>
+        {disk.volumeName || c.unnamed}
       </span>
       <span className="text-right font-mono text-[11.5px] text-text">{formatBytes(disk.freeBytes)}</span>
       <span className="text-right font-mono text-[11.5px] text-muted">{formatBytes(disk.sizeBytes)}</span>
       <div className="min-w-0">
         <ProgressBar value={usedPercent} tone={diskTone(freePercent)} />
         <div className="mt-1 flex justify-between font-mono text-[10px] leading-none text-faint">
-          <span>{formatPercent(usedPercent)} utilisé</span>
+          <span>{c.used(formatPercent(usedPercent))}</span>
           <span className="text-muted">{disk.fileSystem}</span>
         </div>
       </div>
@@ -160,7 +310,8 @@ function UpdateToneIcon({ tone }: { tone: string }) {
 }
 
 export function AuditPage() {
-  const { audit, auditLoading, auditError, refreshAudit } = useApp();
+  const { language, audit, auditLoading, auditError, refreshAudit } = useApp();
+  const c = COPY[language];
 
   const refreshButton = (
     <Button
@@ -170,16 +321,12 @@ export function AuditPage() {
       onClick={() => void refreshAudit()}
       disabled={auditLoading}
     >
-      Actualiser
+      {c.refresh}
     </Button>
   );
 
   const header = (
-    <PageHeader
-      title="Audit du poste"
-      subtitle="Inventaire matériel, système et licences — lecture seule, aucune modification n'est appliquée."
-      actions={refreshButton}
-    />
+    <PageHeader title={c.title} subtitle={c.subtitle} actions={refreshButton} />
   );
 
   if (!audit && auditLoading) {
@@ -198,11 +345,11 @@ export function AuditPage() {
         <Panel>
           <EmptyState
             icon={AlertTriangle}
-            title="Audit indisponible"
-            description={auditError ?? "Le backend n'a pas renvoyé de rapport."}
+            title={c.unavailableTitle}
+            description={auditError ?? c.unavailableDescription}
             action={
               <Button variant="primary" size="sm" icon={<RefreshCw size={13} />} onClick={() => void refreshAudit()}>
-                Relancer l'audit
+                {c.relaunch}
               </Button>
             }
           />
@@ -235,35 +382,35 @@ export function AuditPage() {
       {auditError && (
         <div className="mb-4 flex items-start gap-2 rounded border border-warning/25 bg-warning/[0.06] px-3 py-2 text-xs text-[#FCD34D]">
           <AlertTriangle size={14} className="mt-[2px] shrink-0" strokeWidth={1.75} />
-          <span>Dernier rafraîchissement en échec : {auditError}. Les données affichées sont celles de l'audit précédent.</span>
+          <span>{c.refreshFailed(auditError)}</span>
         </div>
       )}
 
       <div className="grid grid-cols-5 divide-x divide-border rounded-md border border-border bg-surface">
         <SummaryCell
-          label="Poste"
+          label={c.hostSummary}
           value={system.hostname}
-          hint={`${system.windowsProductName} · build ${system.buildNumber}`}
+          hint={c.buildHint(system.windowsProductName, system.buildNumber)}
         />
         <SummaryCell
-          label="Processeur"
-          value={`${hardware.cpu.cores} cœurs · ${hardware.cpu.threads} threads`}
+          label={c.cpuSummaryLabel}
+          value={c.cpuSummary(hardware.cpu.cores, hardware.cpu.threads)}
           hint={hardware.cpu.name}
         />
         <SummaryCell
-          label="Mémoire"
+          label={c.memorySummaryLabel}
           value={formatBytes(hardware.ram.totalBytes)}
-          hint={`${formatMhz(hardware.ram.speedMhz)}${hardware.ram.memoryType ? ` ${hardware.ram.memoryType}` : ""} · ${hardware.ram.moduleCount} module(s)`}
+          hint={`${formatMhz(hardware.ram.speedMhz)}${hardware.ram.memoryType ? ` ${hardware.ram.memoryType}` : ""} · ${c.modules(hardware.ram.moduleCount)}`}
         />
         <SummaryCell
-          label="Stockage"
-          value={`${formatBytes(freeDisk)} libres`}
-          hint={`sur ${formatBytes(totalDisk)} · ${formatPercent(freeDiskPercent)} libre`}
+          label={c.storageSummaryLabel}
+          value={c.freeValue(formatBytes(freeDisk))}
+          hint={c.storageHint(formatBytes(totalDisk), formatPercent(freeDiskPercent))}
         />
         <SummaryCell
-          label="Licence Windows"
+          label={c.windowsLicense}
           value={<span className={win.isActive ? "text-[#4ADE80]" : "text-[#F87171]"}>{win.status}</span>}
-          hint={`${win.channel} · clé ${phoneKey(win.partialKey)}`}
+          hint={c.licenseHint(win.channel, phoneKey(win.partialKey))}
         />
       </div>
 
@@ -271,33 +418,34 @@ export function AuditPage() {
         <Panel className="col-span-7 min-w-0">
           <PanelHeader
             icon={Cpu}
-            title="Matériel"
+            title={c.hardware}
             meta={[system.manufacturer, system.model].filter(Boolean).join(" ")}
           />
           <div className="divide-y divide-border">
-            <HardwareRow icon={Cpu} label="Processeur">
-              <div className="font-medium">{hardware.cpu.name || "Processeur non détecté"}</div>
+            <HardwareRow icon={Cpu} label={c.processor}>
+              <div className="font-medium">{hardware.cpu.name || c.processorNotDetected}</div>
               <div className="mt-0.5 text-xs text-muted">
-                {hardware.cpu.cores} cœurs · {hardware.cpu.threads} threads · {formatGhz(hardware.cpu.maxClockMhz)} max
+                {c.cpuDetail(hardware.cpu.cores, hardware.cpu.threads, formatGhz(hardware.cpu.maxClockMhz))}
                 {hardware.cpu.manufacturer ? ` · ${hardware.cpu.manufacturer}` : ""}
               </div>
             </HardwareRow>
 
-            <HardwareRow icon={MemoryStick} label="Mémoire">
+            <HardwareRow icon={MemoryStick} label={c.memorySummaryLabel}>
               <div className="font-medium">
                 {formatBytes(hardware.ram.totalBytes)}
                 <span className="font-normal text-muted">
                   {" "}
                   · {formatMhz(hardware.ram.speedMhz)}
-                  {hardware.ram.memoryType ? ` · ${hardware.ram.memoryType}` : ""} · {hardware.ram.moduleCount} module(s)
+                  {hardware.ram.memoryType ? ` · ${hardware.ram.memoryType}` : ""} ·{" "}
+                  {c.modules(hardware.ram.moduleCount)}
                 </span>
               </div>
               {hardware.ram.modules.length > 0 && (
                 <div className="mt-1 space-y-0.5">
                   {hardware.ram.modules.map((module, index) => (
                     <div key={index} className="selectable truncate font-mono text-[11px] leading-[17px] text-faint">
-                      {formatBytes(module.capacityBytes)} · {module.manufacturer || "fabricant inconnu"} ·{" "}
-                      {module.partNumber || "référence inconnue"}
+                      {formatBytes(module.capacityBytes)} · {module.manufacturer || c.unknownManufacturer} ·{" "}
+                      {module.partNumber || c.unknownPartNumber}
                       {module.speedMhz ? ` · ${module.speedMhz} MT/s` : ""}
                     </div>
                   ))}
@@ -305,16 +453,17 @@ export function AuditPage() {
               )}
             </HardwareRow>
 
-            <HardwareRow icon={Monitor} label={`Carte${hardware.gpus.length > 1 ? "s" : ""} graphique${hardware.gpus.length > 1 ? "s" : ""}`}>
+            <HardwareRow icon={Monitor} label={c.gpuLabel(hardware.gpus.length)}>
               {hardware.gpus.length === 0 ? (
-                <div className="text-muted">Aucune carte graphique détectée.</div>
+                <div className="text-muted">{c.noGpu}</div>
               ) : (
                 <div className="space-y-2">
                   {hardware.gpus.map((gpu, index) => (
                     <div key={`${gpu.name}-${index}`}>
                       <div className="font-medium">{gpu.name}</div>
                       <div className="mt-0.5 text-xs text-muted">
-                        Driver <span className="font-mono text-[11px] text-text">{gpu.driverVersion || "—"}</span>
+                        {c.driver}{" "}
+                        <span className="font-mono text-[11px] text-text">{gpu.driverVersion || "—"}</span>
                         {gpu.driverDate ? ` · ${formatShortDate(gpu.driverDate)}` : ""}
                         {gpu.vramBytes > 0 ? ` · ${formatBytes(gpu.vramBytes)} VRAM` : ""}
                       </div>
@@ -329,18 +478,18 @@ export function AuditPage() {
             <div className="flex items-center gap-2 px-3.5 pb-2 pt-3">
               <HardDrive size={13} className="text-muted" strokeWidth={1.75} />
               <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-faint">
-                Disques · {disks.length}
+                {c.disksTitle(disks.length)}
               </span>
             </div>
             <div className="grid grid-cols-[40px_minmax(0,1fr)_82px_82px_128px] gap-2.5 px-3.5 pb-2 text-[10px] font-medium uppercase tracking-[0.08em] text-faint">
-              <span>Lect.</span>
-              <span>Volume</span>
-              <span className="text-right">Libre</span>
-              <span className="text-right">Total</span>
-              <span>Occupation</span>
+              <span>{c.diskColumns.drive}</span>
+              <span>{c.diskColumns.volume}</span>
+              <span className="text-right">{c.diskColumns.free}</span>
+              <span className="text-right">{c.diskColumns.total}</span>
+              <span>{c.diskColumns.usage}</span>
             </div>
             {disks.length === 0 ? (
-              <div className="border-t border-border/70 px-3.5 py-3 text-xs text-muted">Aucun disque logique détecté.</div>
+              <div className="border-t border-border/70 px-3.5 py-3 text-xs text-muted">{c.noDisks}</div>
             ) : (
               disks.map((disk) => <DiskRow key={disk.deviceId} disk={disk} />)
             )}
@@ -348,22 +497,22 @@ export function AuditPage() {
         </Panel>
 
         <Panel className="col-span-5 min-w-0">
-          <PanelHeader icon={Server} title="Système & mise à jour" />
+          <PanelHeader icon={Server} title={c.systemUpdates} />
           <div className="divide-y divide-border/70 py-1">
-            <KeyValueRow label="Édition">{system.windowsProductName}</KeyValueRow>
-            <KeyValueRow label="Version">{system.windowsVersion}</KeyValueRow>
-            <KeyValueRow label="Build" mono>
+            <KeyValueRow label={c.edition}>{system.windowsProductName}</KeyValueRow>
+            <KeyValueRow label={c.version}>{system.windowsVersion}</KeyValueRow>
+            <KeyValueRow label={c.build} mono>
               {system.buildNumber}
             </KeyValueRow>
-            <KeyValueRow label="Architecture">{system.architecture}</KeyValueRow>
-            <KeyValueRow label="Hôte" mono>
+            <KeyValueRow label={c.architecture}>{system.architecture}</KeyValueRow>
+            <KeyValueRow label={c.hostField} mono>
               {system.hostname}
             </KeyValueRow>
-            <KeyValueRow label="Démarré depuis">
+            <KeyValueRow label={c.upSince}>
               <span className="font-mono text-[11.5px]">{formatUptime(system.uptimeSeconds)}</span>
             </KeyValueRow>
-            <KeyValueRow label="Installé le">{formatShortDate(system.installDate)}</KeyValueRow>
-            <KeyValueRow label="Modèle">
+            <KeyValueRow label={c.installedOn}>{formatShortDate(system.installDate)}</KeyValueRow>
+            <KeyValueRow label={c.model}>
               {[system.manufacturer, system.model].filter(Boolean).join(" ") || "—"}
             </KeyValueRow>
           </div>
@@ -378,24 +527,25 @@ export function AuditPage() {
                   <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-faint">Windows Update</span>
                   {update.pendingReboot && (
                     <Badge tone="warning" dot>
-                      Redémarrage requis
+                      {c.rebootRequired}
                     </Badge>
                   )}
                 </div>
                 <div className="mt-1 text-[13px] font-medium leading-5 text-text">{update.status}</div>
                 <div className="mt-1 text-xs leading-relaxed text-muted">
-                  Service <span className="font-mono text-[11px] text-text">{update.serviceState}</span> · démarrage{" "}
+                  {c.service} <span className="font-mono text-[11px] text-text">{update.serviceState}</span> ·{" "}
+                  {c.startup}{" "}
                   <span className="font-mono text-[11px] text-text">{update.startType}</span>
                 </div>
                 <div className="mt-1 text-xs leading-relaxed text-muted">
-                  Dernier correctif :{" "}
+                  {c.latestHotfix}{" "}
                   {update.lastHotfixId ? (
                     <>
                       <span className="font-mono text-[11px] text-text">{update.lastHotfixId}</span>
                       {update.lastHotfixDate ? ` · ${formatShortDate(update.lastHotfixDate)}` : ""}
                     </>
                   ) : (
-                    "aucun correctif détecté"
+                    c.noHotfix
                   )}
                 </div>
               </div>
@@ -405,7 +555,7 @@ export function AuditPage() {
       </div>
 
       <Panel className="mt-4">
-        <PanelHeader icon={ShieldCheck} title="Licences" meta="SoftwareLicensingProduct · Office Click-to-Run" />
+        <PanelHeader icon={ShieldCheck} title={c.licenses} meta="SoftwareLicensingProduct · Office Click-to-Run" />
         <div className="grid grid-cols-2 divide-x divide-border">
           <div className="min-w-0 p-3.5">
             <div className="flex items-center justify-between gap-3">
@@ -424,16 +574,16 @@ export function AuditPage() {
             </div>
 
             <div className="mt-3 divide-y divide-border/70 rounded border border-border bg-inset/50">
-              <KeyValueRow label="Canal">{win.channel}</KeyValueRow>
-              <KeyValueRow label="Clé partielle" mono>
+              <KeyValueRow label={c.channel}>{win.channel}</KeyValueRow>
+              <KeyValueRow label={c.partialKey} mono>
                 {phoneKey(win.partialKey)}
               </KeyValueRow>
-              <KeyValueRow label="Statut SPP" mono>
+              <KeyValueRow label={c.sppStatus} mono>
                 LicenseStatus = {win.statusCode}
               </KeyValueRow>
             </div>
             <div className="mt-2.5 break-words font-mono text-[11px] leading-[17px] text-faint">
-              {win.productName || "Aucun produit Windows localisé dans SoftwareLicensingProduct."}
+              {win.productName || c.noWindowsProduct}
             </div>
           </div>
 
@@ -448,7 +598,9 @@ export function AuditPage() {
                   <div className="truncate text-[11px] text-muted">{office.summary}</div>
                 </div>
               </div>
-              <Badge tone={officeTone}>{office.status === "licensed" ? "Actif" : office.installed ? "À vérifier" : "Absent"}</Badge>
+              <Badge tone={officeTone}>
+                {office.status === "licensed" ? c.officeActive : office.installed ? c.officeReview : c.officeAbsent}
+              </Badge>
             </div>
 
             {office.installed || office.licenses.length > 0 ? (
@@ -464,7 +616,7 @@ export function AuditPage() {
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-muted">Produit Click-to-Run non renseigné</span>
+                    <span className="text-xs text-muted">{c.c2rMissing}</span>
                   )}
                   {office.version && (
                     <span className="rounded-sm border border-border bg-inset px-1.5 py-0.5 font-mono text-[11px] leading-4 text-muted">
@@ -480,33 +632,28 @@ export function AuditPage() {
                       <div key={index} className="rounded border border-border bg-inset/50 px-2.5 py-2">
                         <div className="flex items-start justify-between gap-2">
                           <span className="min-w-0 break-words text-xs leading-[18px] text-text">{entry.name}</span>
-                          <Badge tone={entry.status === "Activé" ? "success" : "neutral"}>{entry.status}</Badge>
+                          <Badge tone={entry.status === "Activé" || entry.status === "Activated" ? "success" : "neutral"}>{entry.status}</Badge>
                         </div>
                         <div className="mt-1 font-mono text-[10.5px] leading-[16px] text-muted">
-                          {entry.channel} · clé {phoneKey(entry.partialKey)}
+                          {c.licenseHint(entry.channel, phoneKey(entry.partialKey))}
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-3 text-xs leading-relaxed text-muted">
-                    Aucune entrée Office avec clé partielle dans SPP. Une licence Microsoft 365 est généralement liée à un
-                    compte et n'apparaît pas dans cette requête.
-                  </p>
+                  <p className="mt-3 text-xs leading-relaxed text-muted">{c.officeNoEntries}</p>
                 )}
               </>
             ) : (
-              <p className="mt-3 text-xs leading-relaxed text-muted">
-                Aucune installation Office Click-to-Run ou licence Office locale détectée sur ce poste.
-              </p>
+              <p className="mt-3 text-xs leading-relaxed text-muted">{c.officeNotInstalled}</p>
             )}
           </div>
         </div>
       </Panel>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-faint">
-        <span>Dernier audit : {new Date(audit.generatedAt).toLocaleString("fr-FR")}</span>
-        <span className="font-mono">Lecture seule · aucune donnée envoyée</span>
+        <span>{c.lastAudit(new Date(audit.generatedAt).toLocaleString(dateLocale(language)))}</span>
+        <span className="font-mono">{c.readOnly}</span>
       </div>
     </div>
   );

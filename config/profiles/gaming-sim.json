@@ -1,7 +1,7 @@
 {
   "id": "gaming-sim",
   "name": "Gaming & Sim",
-  "description": "Poste gaming et simulation : plateformes de jeux, communication, capture, streaming et médias.",
+  "description": "Gaming and simulation rig: game launchers, chat, capture, streaming and media.",
   "apps": [
     "Mozilla.Firefox",
     "Discord.Discord",
@@ -13,5 +13,7 @@
     "7zip.7zip",
     "ShareX.ShareX",
     "Microsoft.PowerToys"
-  ]
+  ],
+  "nameFr": "Gaming & Sim",
+  "descriptionFr": "Poste gaming et simulation : plateformes de jeux, communication, capture, streaming et médias."
 }

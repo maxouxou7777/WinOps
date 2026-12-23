@@ -24,6 +24,7 @@ import {
 } from "../components/ui";
 import { api } from "../lib/api";
 import { cn, errorMessage, formatDateTime } from "../lib/format";
+import { loc } from "../lib/i18n";
 import type {
   BrowserPolicyPreview,
   BrowserPolicyRequest,
@@ -41,8 +42,124 @@ const TARGETS: Array<{ id: BrowserTarget; name: string; path: string }> = [
 
 const TARGET_ORDER: BrowserTarget[] = ["firefox", "chrome", "brave", "edge"];
 
+const COPY = {
+  en: {
+    previewFailedTitle: "Preview failed",
+    applyConfirmTitle: "Apply browser policies",
+    applyConfirmDescription:
+      "The listed files and registry keys will be written. A backup of the existing state is created before any write; the Revert button restores that state.",
+    applyConfirmLabel: "Apply policies",
+    applyFailedTitle: "Apply failed",
+    revertPreviewFailedTitle: "Revert preview failed",
+    revertConfirmTitle: "Restore browser policies",
+    revertConfirmDescription:
+      "Firefox's policies.json file and the saved registry values will be restored to their original state. The backup is deleted if the restore succeeds.",
+    revertConfirmLabel: "Run Revert",
+    revertFailedTitle: "Revert failed",
+    pageTitle: "Browsers & policies",
+    pageSubtitle:
+      "Official Firefox (policies.json) and Chromium (Chrome, Brave, Edge via HKLM) policies. No user profile is copied.",
+    stateLoading: "Reading backup…",
+    backupAvailable: "Backup available for Revert",
+    noBackup: "No active backup",
+    backupUnreadable: (error: string) => `Unreadable backup: ${error}`,
+    backupCreated: (date: string, registryEntries: number, hasFirefox: boolean) =>
+      `Created on ${date} · ${registryEntries} registry value${registryEntries === 1 ? "" : "s"}${hasFirefox ? " · Firefox policies.json" : ""}.`,
+    noBackupDescription: "A backup of the existing state is created automatically before any write.",
+    dryRunSuffix: " Dry-Run mode: the preview and exact commands are displayed without any write.",
+    officialOnlySuffix: " Official policies only, no user profile copied.",
+    adminLocked:
+      "Admin required to write to Program Files and HKLM. Enable Dry-Run to preview, or restart WinOps as administrator.",
+    revertButton: "Revert",
+    selectAtLeastOneTarget: "Select at least one target",
+    previewDryRun: "Dry-Run preview",
+    applyPolicies: "Apply policies",
+    targetsTitle: "Targets",
+    privacyTitle: "Privacy & suggestions",
+    telemetryTitle: "Telemetry & studies",
+    telemetryDescription:
+      "Firefox: DisableTelemetry, DisableFirefoxStudies, DisablePocket. Chromium: MetricsReportingEnabled=0 and UrlKeyedAnonymizedDataCollectionEnabled=0.",
+    telemetrySwitchLabel: "Disable telemetry and studies",
+    suggestionsTitle: "Suggestions & sponsored content",
+    suggestionsDescription:
+      "SearchSuggestEnabled=false. Firefox: extension recommendations, Pocket and sponsored content hidden. Safe browsing remains active.",
+    suggestionsSwitchLabel: "Disable search suggestions and sponsored content",
+    extensionsTitle: "Forced extensions",
+    forceInstall: "Force install",
+    inactive: "Inactive",
+    forceInstallLabel: (name: string) => `Force installation of ${name}`,
+    policyPreviewTitle: "Policy preview",
+    previewTablistAria: "Preview by browser",
+    previewUnavailableTitle: "Preview unavailable",
+    generatingPreview: "Generating preview…",
+    noTargetSelected: "No target selected",
+    readingPolicies: "Reading policies and registry paths.",
+    noTargetDescription:
+      "Check at least one browser in the Targets column to generate policies.json and registry keys.",
+    jsonLines: (count: number) => `JSON · ${count} line${count === 1 ? "" : "s"}`,
+    previewFooterHint: "The preview updates with every change to targets, options, and extensions.",
+  },
+  fr: {
+    previewFailedTitle: "Aperçu impossible",
+    applyConfirmTitle: "Appliquer les policies navigateurs",
+    applyConfirmDescription:
+      "Les fichiers et clés de registre listés vont être écrits. Une sauvegarde de l'état existant est créée avant toute écriture ; le bouton Revert permet de restaurer cet état.",
+    applyConfirmLabel: "Appliquer les policies",
+    applyFailedTitle: "Application impossible",
+    revertPreviewFailedTitle: "Aperçu du revert impossible",
+    revertConfirmTitle: "Restaurer les policies navigateurs",
+    revertConfirmDescription:
+      "Le fichier policies.json de Firefox et les valeurs de registre sauvegardées vont être remis dans leur état d'origine. La sauvegarde est supprimée si la restauration réussit.",
+    revertConfirmLabel: "Lancer le Revert",
+    revertFailedTitle: "Revert impossible",
+    pageTitle: "Navigateurs & policies",
+    pageSubtitle:
+      "Policies officielles Firefox (policies.json) et Chromium (Chrome, Brave, Edge via HKLM). Aucun profil utilisateur n'est copié.",
+    stateLoading: "Lecture de la sauvegarde…",
+    backupAvailable: "Sauvegarde disponible pour Revert",
+    noBackup: "Aucune sauvegarde active",
+    backupUnreadable: (error: string) => `Sauvegarde illisible : ${error}`,
+    backupCreated: (date: string, registryEntries: number, hasFirefox: boolean) =>
+      `Créée le ${date} · ${registryEntries} valeur(s) de registre${hasFirefox ? " · policies.json Firefox" : ""}.`,
+    noBackupDescription: "Une sauvegarde de l'état existant est créée automatiquement avant toute écriture.",
+    dryRunSuffix: " Mode Dry-Run : l'aperçu et les commandes exactes sont affichés sans aucune écriture.",
+    officialOnlySuffix: " Policies officielles uniquement, aucun profil utilisateur copié.",
+    adminLocked:
+      "Admin requis pour écrire dans Program Files et HKLM. Activez Dry-Run pour prévisualiser, ou relancez WinOps en administrateur.",
+    revertButton: "Revert",
+    selectAtLeastOneTarget: "Sélectionnez au moins une cible",
+    previewDryRun: "Aperçu Dry-Run",
+    applyPolicies: "Appliquer les policies",
+    targetsTitle: "Cibles",
+    privacyTitle: "Confidentialité & suggestions",
+    telemetryTitle: "Télémétrie & études",
+    telemetryDescription:
+      "Firefox : DisableTelemetry, DisableFirefoxStudies, DisablePocket. Chromium : MetricsReportingEnabled=0 et UrlKeyedAnonymizedDataCollectionEnabled=0.",
+    telemetrySwitchLabel: "Désactiver la télémétrie et les études",
+    suggestionsTitle: "Suggestions & contenus sponsorisés",
+    suggestionsDescription:
+      "SearchSuggestEnabled=false. Firefox : recommandations d'extensions, Pocket et contenus sponsorisés masqués. La navigation sécurisée reste active.",
+    suggestionsSwitchLabel: "Désactiver les suggestions de recherche et contenus sponsorisés",
+    extensionsTitle: "Extensions forcées",
+    forceInstall: "Force install",
+    inactive: "Inactive",
+    forceInstallLabel: (name: string) => `Forcer l'installation de ${name}`,
+    policyPreviewTitle: "Aperçu des policies",
+    previewTablistAria: "Aperçu par navigateur",
+    previewUnavailableTitle: "Aperçu indisponible",
+    generatingPreview: "Génération de l'aperçu…",
+    noTargetSelected: "Aucune cible sélectionnée",
+    readingPolicies: "Lecture des policies et des chemins de registre.",
+    noTargetDescription:
+      "Cochez au moins un navigateur dans la colonne Cibles pour générer policies.json et les clés de registre.",
+    jsonLines: (count: number) => `JSON · ${count} lignes`,
+    previewFooterHint: "L'aperçu se met à jour à chaque modification des cibles, options et extensions.",
+  },
+} as const;
+
 export function BrowsersPage() {
-  const { config, dryRun, appInfo, confirm, showResult, pushToast } = useApp();
+  const { config, dryRun, appInfo, confirm, showResult, pushToast, language } = useApp();
+  const c = COPY[language];
   const extensionDefs = config?.browsers.extensions ?? [];
 
   const [request, setRequest] = useState<BrowserPolicyRequest>(() => ({
@@ -99,7 +216,8 @@ export function BrowsersPage() {
       .finally(() => {
         if (current === requestId.current) setPreviewLoading(false);
       });
-  }, [request]);
+    // Refetch when the language changes: the backend/mock generates the preview in the active language.
+  }, [request, language]);
 
   const activePane = useMemo(
     () => preview?.panes.find((pane) => pane.id === activePaneId) ?? preview?.panes[0],
@@ -132,7 +250,7 @@ export function BrowsersPage() {
         const previewResult = await api.applyBrowserPolicies(request, true, false);
         showResult(previewResult);
       } catch (error) {
-        pushToast({ tone: "error", title: "Aperçu impossible", message: errorMessage(error) });
+        pushToast({ tone: "error", title: c.previewFailedTitle, message: errorMessage(error) });
       } finally {
         setBusy(null);
       }
@@ -143,13 +261,12 @@ export function BrowsersPage() {
     const previewCommands = preview.commands;
     const previewSummary = preview.summary;
     confirm({
-      title: "Appliquer les policies navigateurs",
-      description:
-        "Les fichiers et clés de registre listés vont être écrits. Une sauvegarde de l'état existant est créée avant toute écriture ; le bouton Revert permet de restaurer cet état.",
+      title: c.applyConfirmTitle,
+      description: c.applyConfirmDescription,
       commands: previewCommands,
       details: previewSummary,
       allowRestorePoint: true,
-      confirmLabel: "Appliquer les policies",
+      confirmLabel: c.applyConfirmLabel,
       onConfirm: async ({ createRestorePoint }) => {
         setBusy("apply");
         try {
@@ -161,7 +278,7 @@ export function BrowsersPage() {
           }
           await refreshPolicyState();
         } catch (error) {
-          pushToast({ tone: "error", title: "Application impossible", message: errorMessage(error) });
+          pushToast({ tone: "error", title: c.applyFailedTitle, message: errorMessage(error) });
         } finally {
           setBusy(null);
         }
@@ -177,7 +294,7 @@ export function BrowsersPage() {
         const previewResult = await api.revertBrowserPolicies(true, false);
         showResult(previewResult);
       } catch (error) {
-        pushToast({ tone: "error", title: "Aperçu impossible", message: errorMessage(error) });
+        pushToast({ tone: "error", title: c.previewFailedTitle, message: errorMessage(error) });
       } finally {
         setBusy(null);
       }
@@ -189,17 +306,16 @@ export function BrowsersPage() {
       const previewResult = await api.revertBrowserPolicies(true, false);
       previewCommands = previewResult.commands;
     } catch (error) {
-      pushToast({ tone: "error", title: "Aperçu du revert impossible", message: errorMessage(error) });
+      pushToast({ tone: "error", title: c.revertPreviewFailedTitle, message: errorMessage(error) });
       return;
     }
 
     confirm({
-      title: "Restaurer les policies navigateurs",
-      description:
-        "Le fichier policies.json de Firefox et les valeurs de registre sauvegardées vont être remis dans leur état d'origine. La sauvegarde est supprimée si la restauration réussit.",
+      title: c.revertConfirmTitle,
+      description: c.revertConfirmDescription,
       commands: previewCommands,
       allowRestorePoint: false,
-      confirmLabel: "Lancer le Revert",
+      confirmLabel: c.revertConfirmLabel,
       tone: "danger",
       onConfirm: async () => {
         setBusy("revert");
@@ -212,7 +328,7 @@ export function BrowsersPage() {
           }
           await refreshPolicyState();
         } catch (error) {
-          pushToast({ tone: "error", title: "Revert impossible", message: errorMessage(error) });
+          pushToast({ tone: "error", title: c.revertFailedTitle, message: errorMessage(error) });
         } finally {
           setBusy(null);
         }
@@ -232,10 +348,7 @@ export function BrowsersPage() {
 
   return (
     <div className="h-full overflow-y-auto px-6 py-5">
-      <PageHeader
-        title="Navigateurs & policies"
-        subtitle="Policies officielles Firefox (policies.json) et Chromium (Chrome, Brave, Edge via HKLM). Aucun profil utilisateur n'est copié."
-      />
+      <PageHeader title={c.pageTitle} subtitle={c.pageSubtitle} />
 
       <Panel className="mb-4">
         <div className="flex flex-col gap-3 px-3.5 py-2.5 xl:flex-row xl:items-center xl:justify-between">
@@ -252,29 +365,24 @@ export function BrowsersPage() {
             </div>
             <div className="min-w-0">
               <div className="text-xs font-medium text-text">
-                {stateLoading
-                  ? "Lecture de la sauvegarde…"
-                  : policyState?.hasBackup
-                    ? "Sauvegarde disponible pour Revert"
-                    : "Aucune sauvegarde active"}
+                {stateLoading ? c.stateLoading : policyState?.hasBackup ? c.backupAvailable : c.noBackup}
               </div>
               <div className="mt-0.5 break-words text-[11.5px] leading-relaxed text-muted">
                 {stateError
-                  ? `Sauvegarde illisible : ${stateError}`
+                  ? c.backupUnreadable(stateError)
                   : policyState?.hasBackup
-                    ? `Créée le ${formatDateTime(policyState.createdAt)} · ${policyState.registryEntries} valeur(s) de registre${policyState.firefoxPath ? " · policies.json Firefox" : ""}.`
-                    : "Une sauvegarde de l'état existant est créée automatiquement avant toute écriture."}
-                {dryRun
-                  ? " Mode Dry-Run : l'aperçu et les commandes exactes sont affichés sans aucune écriture."
-                  : " Policies officielles uniquement, aucun profil utilisateur copié."}
+                    ? c.backupCreated(
+                        formatDateTime(policyState.createdAt),
+                        policyState.registryEntries,
+                        Boolean(policyState.firefoxPath),
+                      )
+                    : c.noBackupDescription}
+                {dryRun ? c.dryRunSuffix : c.officialOnlySuffix}
               </div>
               {adminLocked && (
                 <div className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-[#FCD34D]">
                   <Lock size={12} className="mt-[2px] shrink-0" strokeWidth={1.75} />
-                  <span>
-                    Admin requis pour écrire dans Program Files et HKLM. Activez Dry-Run pour prévisualiser, ou relancez
-                    WinOps en administrateur.
-                  </span>
+                  <span>{c.adminLocked}</span>
                 </div>
               )}
             </div>
@@ -288,7 +396,7 @@ export function BrowsersPage() {
               disabled={revertDisabled}
               onClick={() => void handleRevert()}
             >
-              Revert
+              {c.revertButton}
             </Button>
             <Button
               variant="primary"
@@ -296,19 +404,19 @@ export function BrowsersPage() {
               loading={busy === "apply"}
               disabled={applyDisabled}
               onClick={() => void handleApply()}
-              title={applyDisabled && request.targets.length === 0 ? "Sélectionnez au moins une cible" : undefined}
+              title={applyDisabled && request.targets.length === 0 ? c.selectAtLeastOneTarget : undefined}
             >
-              {dryRun ? "Aperçu Dry-Run" : "Appliquer les policies"}
+              {dryRun ? c.previewDryRun : c.applyPolicies}
             </Button>
           </div>
         </div>
       </Panel>
 
       <div className="grid grid-cols-12 items-start gap-4">
-        {/* Colonne réglages */}
+        {/* Settings column */}
         <div className="col-span-5 min-w-0 space-y-4">
           <Panel>
-            <PanelHeader icon={Globe} title="Cibles" meta={`${request.targets.length} / ${TARGETS.length}`} />
+            <PanelHeader icon={Globe} title={c.targetsTitle} meta={`${request.targets.length} / ${TARGETS.length}`} />
             <div className="space-y-0.5 p-2">
               {TARGETS.map((target) => {
                 const checked = request.targets.includes(target.id);
@@ -337,34 +445,28 @@ export function BrowsersPage() {
           </Panel>
 
           <Panel>
-            <PanelHeader icon={SlidersHorizontal} title="Confidentialité & suggestions" />
+            <PanelHeader icon={SlidersHorizontal} title={c.privacyTitle} />
             <div className="divide-y divide-border/70">
               <div className="flex items-start justify-between gap-4 px-3.5 py-3">
                 <div className="min-w-0">
-                  <div className="text-[12.5px] font-medium text-text">Télémétrie & études</div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                    Firefox : DisableTelemetry, DisableFirefoxStudies, DisablePocket. Chromium : MetricsReportingEnabled=0
-                    et UrlKeyedAnonymizedDataCollectionEnabled=0.
-                  </p>
+                  <div className="text-[12.5px] font-medium text-text">{c.telemetryTitle}</div>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{c.telemetryDescription}</p>
                 </div>
                 <Switch
                   checked={request.disableTelemetry}
                   onChange={(next) => setRequest((previous) => ({ ...previous, disableTelemetry: next }))}
-                  label="Désactiver la télémétrie et les études"
+                  label={c.telemetrySwitchLabel}
                 />
               </div>
               <div className="flex items-start justify-between gap-4 px-3.5 py-3">
                 <div className="min-w-0">
-                  <div className="text-[12.5px] font-medium text-text">Suggestions & contenus sponsorisés</div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                    SearchSuggestEnabled=false. Firefox : recommandations d'extensions, Pocket et contenus sponsorisés
-                    masqués. La navigation sécurisée reste active.
-                  </p>
+                  <div className="text-[12.5px] font-medium text-text">{c.suggestionsTitle}</div>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{c.suggestionsDescription}</p>
                 </div>
                 <Switch
                   checked={request.disableSuggestions}
                   onChange={(next) => setRequest((previous) => ({ ...previous, disableSuggestions: next }))}
-                  label="Désactiver les suggestions de recherche et contenus sponsorisés"
+                  label={c.suggestionsSwitchLabel}
                 />
               </div>
             </div>
@@ -373,7 +475,7 @@ export function BrowsersPage() {
           <Panel>
             <PanelHeader
               icon={ShieldCheck}
-              title="Extensions forcées"
+              title={c.extensionsTitle}
               meta={`${request.extensions.length} / ${extensionDefs.length}`}
             />
             <div className="divide-y divide-border/70">
@@ -384,9 +486,11 @@ export function BrowsersPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[12.5px] font-medium text-text">{extension.name}</span>
-                        <Badge tone={enabled ? "accent" : "neutral"}>{enabled ? "Force install" : "Inactive"}</Badge>
+                        <Badge tone={enabled ? "accent" : "neutral"}>{enabled ? c.forceInstall : c.inactive}</Badge>
                       </div>
-                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{extension.description}</p>
+                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
+                        {loc(extension.description, extension.descriptionFr, language)}
+                      </p>
                       <div className="mt-1.5 space-y-0.5 font-mono text-[10.5px] leading-4 text-faint">
                         <div className="truncate" title={extension.firefox.id}>
                           firefox · {extension.firefox.id}
@@ -399,7 +503,7 @@ export function BrowsersPage() {
                     <Switch
                       checked={enabled}
                       onChange={() => toggleExtension(extension.id)}
-                      label={`Forcer l'installation de ${extension.name}`}
+                      label={c.forceInstallLabel(extension.name)}
                     />
                   </div>
                 );
@@ -409,16 +513,16 @@ export function BrowsersPage() {
 
         </div>
 
-        {/* Colonne aperçu */}
+        {/* Preview column */}
         <Panel className="col-span-7 flex h-[620px] max-h-[calc(100vh-205px)] min-h-[460px] min-w-0 flex-col overflow-hidden">
           <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border px-3.5">
             <div className="flex min-w-0 items-center gap-2">
               <FileJson size={14} strokeWidth={1.75} className="shrink-0 text-muted" />
-              <h2 className="truncate text-[12.5px] font-medium text-text">Aperçu des policies</h2>
+              <h2 className="truncate text-[12.5px] font-medium text-text">{c.policyPreviewTitle}</h2>
               {previewLoading && <Spinner size={12} className="text-faint" />}
             </div>
             {preview && preview.panes.length > 0 && (
-              <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label="Aperçu par navigateur">
+              <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label={c.previewTablistAria}>
                 {preview.panes.map((pane) => {
                   const active = pane.id === (activePane?.id ?? "");
                   return (
@@ -446,19 +550,15 @@ export function BrowsersPage() {
           {previewError ? (
             <EmptyState
               icon={Info}
-              title="Aperçu indisponible"
+              title={c.previewUnavailableTitle}
               description={previewError}
               className="flex-1"
             />
           ) : !preview || preview.panes.length === 0 ? (
             <EmptyState
               icon={Globe}
-              title={previewLoading ? "Génération de l'aperçu…" : "Aucune cible sélectionnée"}
-              description={
-                previewLoading
-                  ? "Lecture des policies et des chemins de registre."
-                  : "Cochez au moins un navigateur dans la colonne Cibles pour générer policies.json et les clés de registre."
-              }
+              title={previewLoading ? c.generatingPreview : c.noTargetSelected}
+              description={previewLoading ? c.readingPolicies : c.noTargetDescription}
               className="flex-1"
             />
           ) : (
@@ -468,7 +568,7 @@ export function BrowsersPage() {
                   {activePane?.pathHint}
                 </span>
                 <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.05em] text-faint">
-                  JSON · {activePane?.content.split("\n").length ?? 0} lignes
+                  {c.jsonLines(activePane?.content.split("\n").length ?? 0)}
                 </span>
               </div>
               <JsonPreview content={activePane?.content ?? "{}"} className="min-h-0 flex-1" />
@@ -478,9 +578,7 @@ export function BrowsersPage() {
           <div className="flex shrink-0 items-start gap-2 border-t border-border px-3.5 py-2.5 text-[11px] leading-relaxed text-muted">
             <Info size={13} strokeWidth={1.75} className="mt-[2px] shrink-0 text-faint" />
             <span className="min-w-0 break-words">
-              {preview && preview.panes.length > 0
-                ? preview.summary.join(" · ")
-                : "L'aperçu se met à jour à chaque modification des cibles, options et extensions."}
+              {preview && preview.panes.length > 0 ? preview.summary.join(" · ") : c.previewFooterHint}
             </span>
           </div>
         </Panel>

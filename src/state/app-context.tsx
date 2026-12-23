@@ -1,6 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
-import { errorMessage } from "../lib/format";
+import { errorMessage, setFormatLanguage } from "../lib/format";
+import {
+  loadStoredLanguage,
+  normalizeLanguage,
+  storeLanguage,
+  type Language,
+} from "../lib/i18n";
 import type { AppInfo, AuditReport, ConfigBundle, ExportFormat, OperationResult, RollbackLog } from "../lib/types";
 
 export type ToastTone = "success" | "error" | "info" | "warning";
@@ -27,6 +33,8 @@ export interface ConfirmOptions {
 }
 
 interface AppContextValue {
+  language: Language;
+  setLanguage: (language: Language) => void;
   appInfo: AppInfo | null;
   config: ConfigBundle | null;
   booting: boolean;
@@ -57,6 +65,11 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguageState] = useState<Language>(() => {
+    const initial = loadStoredLanguage();
+    setFormatLanguage(initial);
+    return initial;
+  });
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [config, setConfig] = useState<ConfigBundle | null>(null);
   const [booting, setBooting] = useState(true);
@@ -119,26 +132,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     setBooting(true);
     setBootError(null);
-    Promise.all([api.getAppInfo(), api.getConfig()])
-      .then(([info, cfg]) => {
+    storeLanguage(language);
+    setFormatLanguage(language);
+    document.documentElement.lang = language;
+    (async () => {
+      try {
+        await api.setLanguage(language);
+        const [info, cfg] = await Promise.all([api.getAppInfo(), api.getConfig()]);
         if (cancelled) return;
         setAppInfo(info);
         setConfig(cfg);
         setBooting(false);
         void refreshAudit();
         void refreshRollback();
-      })
-      .catch((error) => {
+      } catch (error) {
         if (cancelled) return;
         setBootError(errorMessage(error));
         setBooting(false);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [bootNonce, refreshAudit, refreshRollback]);
+  }, [bootNonce, language, refreshAudit, refreshRollback]);
 
   const retryBoot = useCallback(() => setBootNonce((value) => value + 1), []);
+
+  const setLanguage = useCallback(
+    (next: Language) => {
+      const normalized = normalizeLanguage(next);
+      if (normalized === language) return;
+      setFormatLanguage(normalized);
+      setConfirmRequest(null);
+      setResult(null);
+      setToasts([]);
+      setAudit(null);
+      setAuditError(null);
+      setRollbackLog({ version: 1, entries: [] });
+      setLanguageState(normalized);
+    },
+    [language],
+  );
 
   const setDryRun = useCallback((value: boolean) => {
     setDryRunState(value);
@@ -157,8 +191,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!report) {
           pushToast({
             tone: "error",
-            title: "Export impossible",
-            message: auditError ?? "L'audit n'a pas pu être généré.",
+            title: language === "fr" ? "Export impossible" : "Export failed",
+            message:
+              auditError ??
+              (language === "fr"
+                ? "L'audit n'a pas pu être généré."
+                : "The audit could not be generated."),
           });
           return;
         }
@@ -174,16 +212,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
           pushToast({ tone: "error", title: operation.title, message: operation.message });
         }
       } catch (error) {
-        pushToast({ tone: "error", title: "Export impossible", message: errorMessage(error) });
+        pushToast({
+          tone: "error",
+          title: language === "fr" ? "Export impossible" : "Export failed",
+          message: errorMessage(error),
+        });
       } finally {
         setExportingReport(false);
       }
     },
-    [audit, auditError, pushToast, refreshAudit],
+    [audit, auditError, language, pushToast, refreshAudit],
   );
 
   const value = useMemo<AppContextValue>(
     () => ({
+      language,
+      setLanguage,
       appInfo,
       config,
       booting,
@@ -211,6 +255,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       exportingReport,
     }),
     [
+      language,
+      setLanguage,
       appInfo,
       config,
       booting,

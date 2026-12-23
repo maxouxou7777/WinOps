@@ -22,6 +22,8 @@ export interface Category {
   id: string;
   label: string;
   description: string;
+  labelFr?: string;
+  descriptionFr?: string;
 }
 
 export interface CatalogApp {
@@ -30,6 +32,7 @@ export interface CatalogApp {
   publisher: string;
   category: string;
   description: string;
+  descriptionFr?: string;
   tags: string[];
   recommended: boolean;
 }
@@ -45,6 +48,8 @@ export interface Profile {
   id: string;
   name: string;
   description: string;
+  nameFr?: string;
+  descriptionFr?: string;
   apps: string[];
 }
 
@@ -66,6 +71,10 @@ export interface Tweak {
   apply: RegistryChange[];
   revert: RegistryChange[];
   note?: string | null;
+  labelFr?: string;
+  descriptionFr?: string;
+  categoryFr?: string;
+  noteFr?: string | null;
 }
 
 export interface AppxEntry {
@@ -74,6 +83,8 @@ export interface AppxEntry {
   description: string;
   risk: Risk;
   recommended: boolean;
+  labelFr?: string;
+  descriptionFr?: string;
 }
 
 export interface TweaksConfig {
@@ -96,6 +107,7 @@ export interface ExtensionDef {
   id: string;
   name: string;
   description: string;
+  descriptionFr?: string;
   firefox: FirefoxExtensionDef;
   chromium: ChromiumExtensionDef;
 }

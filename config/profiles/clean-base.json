@@ -1,7 +1,7 @@
 {
   "id": "clean-base",
   "name": "Clean Base",
-  "description": "Socle sain pour un poste neuf : navigateur, messagerie, archive, lecteur multimédia, bureautique et outils essentiels.",
+  "description": "Healthy baseline for a new PC: browser, email, archive, media player, office suite and essential tools.",
   "apps": [
     "Mozilla.Firefox",
     "Mozilla.Thunderbird",
@@ -10,5 +10,7 @@
     "Bitwarden.Bitwarden",
     "VideoLAN.VLC",
     "TheDocumentFoundation.LibreOffice"
-  ]
+  ],
+  "nameFr": "Clean Base",
+  "descriptionFr": "Socle sain pour un poste neuf : navigateur, messagerie, archive, lecteur multimédia, bureautique et outils essentiels."
 }

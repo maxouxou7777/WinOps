@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { mockBackend } from "./mock";
+import type { Language } from "./i18n";
 import type {
   AppInfo,
   AuditReport,
@@ -21,6 +22,7 @@ import type {
 
 export interface Backend {
   readonly mode: "native" | "demo";
+  setLanguage(language: Language): Promise<Language>;
   getAppInfo(): Promise<AppInfo>;
   getConfig(): Promise<ConfigBundle>;
   runAudit(): Promise<AuditReport>;
@@ -60,6 +62,10 @@ export function isTauriRuntime(): boolean {
 
 class TauriBackend implements Backend {
   readonly mode = "native" as const;
+
+  setLanguage(language: Language) {
+    return invoke<Language>("set_language", { language });
+  }
 
   getAppInfo() {
     return invoke<AppInfo>("get_app_info");

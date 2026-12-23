@@ -7,27 +7,74 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import type { Language } from "./i18n";
 import type { PageId } from "./types";
+
+export interface LocalizedText {
+  en: string;
+  fr: string;
+}
 
 export interface NavItem {
   id: PageId;
-  label: string;
-  title: string;
-  group: "POSTE" | "DÉPLOIEMENT" | "SYSTÈME";
+  label: LocalizedText;
+  title: LocalizedText;
+  group: "workstation" | "deployment" | "system";
   icon: LucideIcon;
 }
 
-export const NAV_ITEMS: NavItem[] = [
-  { id: "audit", label: "Audit", title: "Audit du poste", group: "POSTE", icon: Activity },
-  { id: "shortcuts", label: "Raccourcis", title: "Raccourcis système", group: "POSTE", icon: Command },
-  { id: "installer", label: "Installer", title: "Installer des applications", group: "DÉPLOIEMENT", icon: Package },
-  { id: "browsers", label: "Navigateurs", title: "Navigateurs & policies", group: "DÉPLOIEMENT", icon: Globe },
-  { id: "users", label: "Comptes & licences", title: "Comptes & licences", group: "SYSTÈME", icon: Users },
-  { id: "tweaks", label: "Tweaks & debloat", title: "Tweaks & debloat", group: "SYSTÈME", icon: SlidersHorizontal },
+export const NAV_GROUPS: Array<{ id: NavItem["group"]; label: LocalizedText }> = [
+  { id: "workstation", label: { en: "WORKSTATION", fr: "POSTE" } },
+  { id: "deployment", label: { en: "DEPLOYMENT", fr: "DÉPLOIEMENT" } },
+  { id: "system", label: { en: "SYSTEM", fr: "SYSTÈME" } },
 ];
 
-export const NAV_GROUPS: Array<NavItem["group"]> = ["POSTE", "DÉPLOIEMENT", "SYSTÈME"];
+export const NAV_ITEMS: NavItem[] = [
+  {
+    id: "audit",
+    label: { en: "Audit", fr: "Audit" },
+    title: { en: "System audit", fr: "Audit du poste" },
+    group: "workstation",
+    icon: Activity,
+  },
+  {
+    id: "shortcuts",
+    label: { en: "Shortcuts", fr: "Raccourcis" },
+    title: { en: "System shortcuts", fr: "Raccourcis système" },
+    group: "workstation",
+    icon: Command,
+  },
+  {
+    id: "installer",
+    label: { en: "Installer", fr: "Installer" },
+    title: { en: "Install applications", fr: "Installer des applications" },
+    group: "deployment",
+    icon: Package,
+  },
+  {
+    id: "browsers",
+    label: { en: "Browsers", fr: "Navigateurs" },
+    title: { en: "Browsers & policies", fr: "Navigateurs & policies" },
+    group: "deployment",
+    icon: Globe,
+  },
+  {
+    id: "users",
+    label: { en: "Users & licenses", fr: "Comptes & licences" },
+    title: { en: "Users & licenses", fr: "Comptes & licences" },
+    group: "system",
+    icon: Users,
+  },
+  {
+    id: "tweaks",
+    label: { en: "Tweaks & debloat", fr: "Tweaks & debloat" },
+    title: { en: "Tweaks & debloat", fr: "Tweaks & debloat" },
+    group: "system",
+    icon: SlidersHorizontal,
+  },
+];
 
-export function pageTitle(id: PageId): string {
-  return NAV_ITEMS.find((item) => item.id === id)?.title ?? "WinOps";
+export function pageTitle(id: PageId, language: Language): string {
+  const item = NAV_ITEMS.find((entry) => entry.id === id);
+  return item ? item.title[language] : "WinOps";
 }

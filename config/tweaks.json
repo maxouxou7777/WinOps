@@ -3,9 +3,9 @@
   "tweaks": [
     {
       "id": "show-file-extensions",
-      "label": "Afficher les extensions de fichiers",
-      "description": "Rend visibles les extensions (.exe, .pdf, .docx…) dans l'Explorateur pour éviter les fichiers masqués trompeurs.",
-      "category": "Explorateur",
+      "label": "Show file extensions",
+      "description": "Makes file extensions (.exe, .pdf, .docx…) visible in Explorer to avoid misleading hidden files.",
+      "category": "Explorer",
       "risk": "safe",
       "requiresAdmin": false,
       "apply": [
@@ -26,12 +26,16 @@
           "value": "1"
         }
       ],
-      "note": "Redémarrez l'Explorateur ou reconnectez-vous pour appliquer le changement."
+      "note": "Restart Explorer or sign out to apply the change.",
+      "labelFr": "Afficher les extensions de fichiers",
+      "descriptionFr": "Rend visibles les extensions (.exe, .pdf, .docx…) dans l'Explorateur pour éviter les fichiers masqués trompeurs.",
+      "categoryFr": "Explorateur",
+      "noteFr": "Redémarrez l'Explorateur ou reconnectez-vous pour appliquer le changement."
     },
     {
       "id": "taskbar-align-left",
-      "label": "Aligner la barre des tâches à gauche",
-      "description": "Place le menu Démarrer et les icônes de la barre des tâches à gauche, comme sur Windows 10.",
+      "label": "Align the taskbar to the left",
+      "description": "Moves the Start button and taskbar icons to the left, like on Windows 10.",
       "category": "Interface",
       "risk": "safe",
       "requiresAdmin": false,
@@ -53,13 +57,17 @@
           "value": "1"
         }
       ],
-      "note": "Windows 11 uniquement. Redémarrez l'Explorateur pour voir le résultat."
+      "note": "Windows 11 only. Restart Explorer to see the result.",
+      "labelFr": "Aligner la barre des tâches à gauche",
+      "descriptionFr": "Place le menu Démarrer et les icônes de la barre des tâches à gauche, comme sur Windows 10.",
+      "categoryFr": "Interface",
+      "noteFr": "Windows 11 uniquement. Redémarrez l'Explorateur pour voir le résultat."
     },
     {
       "id": "disable-menu-delay",
-      "label": "Supprimer le délai d'ouverture des menus",
-      "description": "Réduit à zéro le délai d'affichage des menus déroulants et contextuels.",
-      "category": "Performances",
+      "label": "Remove the menu open delay",
+      "description": "Sets the display delay for drop-down and context menus to zero.",
+      "category": "Performance",
       "risk": "safe",
       "requiresAdmin": false,
       "apply": [
@@ -80,13 +88,17 @@
           "value": "400"
         }
       ],
-      "note": "Reconnexion nécessaire pour un effet complet."
+      "note": "Sign out for the full effect.",
+      "labelFr": "Supprimer le délai d'ouverture des menus",
+      "descriptionFr": "Réduit à zéro le délai d'affichage des menus déroulants et contextuels.",
+      "categoryFr": "Performances",
+      "noteFr": "Reconnexion nécessaire pour un effet complet."
     },
     {
       "id": "disable-window-animations",
-      "label": "Désactiver l'animation des fenêtres",
-      "description": "Coupe l'animation d'ouverture, de réduction et de fermeture des fenêtres (MinAnimate = 0).",
-      "category": "Performances",
+      "label": "Disable window animations",
+      "description": "Turns off window open, minimize and close animations (MinAnimate = 0).",
+      "category": "Performance",
       "risk": "safe",
       "requiresAdmin": false,
       "apply": [
@@ -107,13 +119,17 @@
           "value": "1"
         }
       ],
-      "note": "Reconnexion nécessaire. Complète le réglage « Performances visuelles » de l'onglet Raccourcis."
+      "note": "Sign out required. Complements the Visual Performance applet in the Shortcuts tab.",
+      "labelFr": "Désactiver l'animation des fenêtres",
+      "descriptionFr": "Coupe l'animation d'ouverture, de réduction et de fermeture des fenêtres (MinAnimate = 0).",
+      "categoryFr": "Performances",
+      "noteFr": "Reconnexion nécessaire. Complète le réglage « Performances visuelles » de l'onglet Raccourcis."
     },
     {
       "id": "disable-web-search",
-      "label": "Désactiver les suggestions web dans la recherche",
-      "description": "Empêche la zone de recherche Windows d'interroger Bing et d'afficher des suggestions web.",
-      "category": "Recherche",
+      "label": "Disable web suggestions in Start search",
+      "description": "Stops the Windows search box from querying Bing and showing web suggestions.",
+      "category": "Search",
       "risk": "safe",
       "requiresAdmin": false,
       "apply": [
@@ -134,12 +150,16 @@
           "value": "0"
         }
       ],
-      "note": "Policy utilisateur. Redémarrez l'Explorateur ou le poste."
+      "note": "User policy. Restart Explorer or reboot.",
+      "labelFr": "Désactiver les suggestions web dans la recherche",
+      "descriptionFr": "Empêche la zone de recherche Windows d'interroger Bing et d'afficher des suggestions web.",
+      "categoryFr": "Recherche",
+      "noteFr": "Policy utilisateur. Redémarrez l'Explorateur ou le poste."
     },
     {
       "id": "disable-game-bar",
-      "label": "Désactiver la barre de jeu (Game DVR)",
-      "description": "Coupe l'enregistrement en arrière-plan et la superposition de la Xbox Game Bar pour libérer des ressources en jeu.",
+      "label": "Disable Xbox Game Bar (Game DVR)",
+      "description": "Turns off background recording and the Xbox Game Bar overlay to free up resources in games.",
       "category": "Gaming",
       "risk": "safe",
       "requiresAdmin": false,
@@ -175,12 +195,16 @@
           "value": "1"
         }
       ],
-      "note": "La superposition Xbox (Win+G) peut rester partiellement active selon l'édition de Windows."
+      "note": "The Xbox overlay (Win+G) may remain partly active depending on the Windows edition.",
+      "labelFr": "Désactiver la barre de jeu (Game DVR)",
+      "descriptionFr": "Coupe l'enregistrement en arrière-plan et la superposition de la Xbox Game Bar pour libérer des ressources en jeu.",
+      "categoryFr": "Gaming",
+      "noteFr": "La superposition Xbox (Win+G) peut rester partiellement active selon l'édition de Windows."
     },
     {
       "id": "disable-start-suggestions",
-      "label": "Masquer les suggestions et astuces dans Démarrer",
-      "description": "Désactive les contenus suggérés, astuces et notifications promotionnelles du menu Démarrer.",
+      "label": "Hide Start menu suggestions and tips",
+      "description": "Turns off suggested content, tips and promotional notifications in the Start menu.",
       "category": "Interface",
       "risk": "safe",
       "requiresAdmin": false,
@@ -230,13 +254,17 @@
           "value": "1"
         }
       ],
-      "note": "Sans effet sur les applications déjà épinglées manuellement."
+      "note": "Does not affect applications you pinned manually.",
+      "labelFr": "Masquer les suggestions et astuces dans Démarrer",
+      "descriptionFr": "Désactive les contenus suggérés, astuces et notifications promotionnelles du menu Démarrer.",
+      "categoryFr": "Interface",
+      "noteFr": "Sans effet sur les applications déjà épinglées manuellement."
     },
     {
       "id": "disable-copilot",
-      "label": "Désactiver Windows Copilot",
-      "description": "Désactive l'assistant Copilot intégré via une policy utilisateur.",
-      "category": "IA & confidentialité",
+      "label": "Disable Windows Copilot",
+      "description": "Disables the built-in Copilot assistant through a user policy.",
+      "category": "AI & privacy",
       "risk": "moderate",
       "requiresAdmin": false,
       "apply": [
@@ -257,13 +285,17 @@
           "value": "0"
         }
       ],
-      "note": "Policy utilisateur. Les mises à jour majeures de Windows peuvent renommer ou retirer cette clé."
+      "note": "User policy. Major Windows updates may rename or remove this key.",
+      "labelFr": "Désactiver Windows Copilot",
+      "descriptionFr": "Désactive l'assistant Copilot intégré via une policy utilisateur.",
+      "categoryFr": "IA & confidentialité",
+      "noteFr": "Policy utilisateur. Les mises à jour majeures de Windows peuvent renommer ou retirer cette clé."
     },
     {
       "id": "disable-background-apps",
-      "label": "Bloquer les applications en arrière-plan",
-      "description": "Empêche les applications UWP de s'exécuter en arrière-plan pour les comptes de l'utilisateur courant.",
-      "category": "Performances",
+      "label": "Block background apps",
+      "description": "Prevents UWP apps from running in the background for the current user.",
+      "category": "Performance",
       "risk": "moderate",
       "requiresAdmin": false,
       "apply": [
@@ -284,13 +316,17 @@
           "value": "0"
         }
       ],
-      "note": "Les notifications (Mail, Calendrier, widgets) peuvent cesser d'arriver tant que le tweak est actif."
+      "note": "Notifications (Mail, Calendar, widgets) may stop arriving while this tweak is active.",
+      "labelFr": "Bloquer les applications en arrière-plan",
+      "descriptionFr": "Empêche les applications UWP de s'exécuter en arrière-plan pour les comptes de l'utilisateur courant.",
+      "categoryFr": "Performances",
+      "noteFr": "Les notifications (Mail, Calendrier, widgets) peuvent cesser d'arriver tant que le tweak est actif."
     },
     {
       "id": "disable-remote-assistance",
-      "label": "Désactiver l'Assistance à distance",
-      "description": "Empêche l'utilisation de l'Assistance à distance Windows (sollicitations et sessions entrantes).",
-      "category": "Sécurité",
+      "label": "Disable Remote Assistance",
+      "description": "Prevents Windows Remote Assistance from being used (incoming requests and sessions).",
+      "category": "Security",
       "risk": "moderate",
       "requiresAdmin": true,
       "apply": [
@@ -311,13 +347,17 @@
           "value": "1"
         }
       ],
-      "note": "Le Bureau à distance (RDP) n'est pas concerné par ce réglage."
+      "note": "Remote Desktop (RDP) is not affected by this setting.",
+      "labelFr": "Désactiver l'Assistance à distance",
+      "descriptionFr": "Empêche l'utilisation de l'Assistance à distance Windows (sollicitations et sessions entrantes).",
+      "categoryFr": "Sécurité",
+      "noteFr": "Le Bureau à distance (RDP) n'est pas concerné par ce réglage."
     },
     {
       "id": "enable-long-paths",
-      "label": "Activer les chemins longs (> 260 caractères)",
-      "description": "Autorise les chemins dépassant la limite historique MAX_PATH pour les applications compatibles.",
-      "category": "Système",
+      "label": "Enable long paths (> 260 characters)",
+      "description": "Allows paths longer than the legacy MAX_PATH limit for compatible applications.",
+      "category": "System",
       "risk": "moderate",
       "requiresAdmin": true,
       "apply": [
@@ -338,13 +378,17 @@
           "value": "0"
         }
       ],
-      "note": "Redémarrage requis. Utile pour les dépôts Git et les builds profonds (node_modules)."
+      "note": "Reboot required. Useful for Git repositories and deep build trees (node_modules).",
+      "labelFr": "Activer les chemins longs (> 260 caractères)",
+      "descriptionFr": "Autorise les chemins dépassant la limite historique MAX_PATH pour les applications compatibles.",
+      "categoryFr": "Système",
+      "noteFr": "Redémarrage requis. Utile pour les dépôts Git et les builds profonds (node_modules)."
     },
     {
       "id": "disable-consumer-experiences",
-      "label": "Désactiver les expériences consommateur",
-      "description": "Empêche Windows d'installer automatiquement des applications suggérées et des contenus promotionnels.",
-      "category": "Confidentialité",
+      "label": "Disable consumer experiences",
+      "description": "Stops Windows from automatically installing suggested apps and promotional content.",
+      "category": "Privacy",
       "risk": "moderate",
       "requiresAdmin": true,
       "apply": [
@@ -365,13 +409,17 @@
           "value": "0"
         }
       ],
-      "note": "Policy machine. Principalement respectée sur Windows Pro et Enterprise."
+      "note": "Machine policy. Mostly honored on Windows Pro and Enterprise.",
+      "labelFr": "Désactiver les expériences consommateur",
+      "descriptionFr": "Empêche Windows d'installer automatiquement des applications suggérées et des contenus promotionnels.",
+      "categoryFr": "Confidentialité",
+      "noteFr": "Policy machine. Principalement respectée sur Windows Pro et Enterprise."
     },
     {
       "id": "disable-telemetry",
-      "label": "Réduire la télémétrie Windows au minimum",
-      "description": "Fixe AllowTelemetry à 0 (Sécurité) pour limiter la collecte de données de diagnostic sur les éditions Pro et Enterprise.",
-      "category": "Confidentialité",
+      "label": "Reduce Windows telemetry to the minimum",
+      "description": "Sets AllowTelemetry to 0 (Security) to limit diagnostic data collection on Pro and Enterprise editions.",
+      "category": "Privacy",
       "risk": "moderate",
       "requiresAdmin": true,
       "apply": [
@@ -392,13 +440,17 @@
           "value": "3"
         }
       ],
-      "note": "Sur Windows Famille, la valeur minimale effective reste généralement 1. Redémarrage conseillé."
+      "note": "On Windows Home, the effective minimum is usually 1. Reboot recommended.",
+      "labelFr": "Réduire la télémétrie Windows au minimum",
+      "descriptionFr": "Fixe AllowTelemetry à 0 (Sécurité) pour limiter la collecte de données de diagnostic sur les éditions Pro et Enterprise.",
+      "categoryFr": "Confidentialité",
+      "noteFr": "Sur Windows Famille, la valeur minimale effective reste généralement 1. Redémarrage conseillé."
     },
     {
       "id": "disable-windows-update",
-      "label": "Désactiver Windows Update (déconseillé)",
-      "description": "Passe les services wuauserv et UsoSvc en démarrage désactivé. Le poste ne recevra plus de mises à jour de sécurité tant que le tweak reste actif.",
-      "category": "Système",
+      "label": "Disable Windows Update (not recommended)",
+      "description": "Sets the wuauserv and UsoSvc services to Disabled startup. The PC will not receive security updates while this tweak is active.",
+      "category": "System",
       "risk": "destructive",
       "requiresAdmin": true,
       "apply": [
@@ -433,149 +485,193 @@
           "value": "2"
         }
       ],
-      "note": "À réserver à un poste de test isolé. Un redémarrage est nécessaire. Restaurez immédiatement via le journal de rollback après le test."
+      "note": "For isolated test machines only. A reboot is required. Immediately restore through the rollback log after testing.",
+      "labelFr": "Désactiver Windows Update (déconseillé)",
+      "descriptionFr": "Passe les services wuauserv et UsoSvc en démarrage désactivé. Le poste ne recevra plus de mises à jour de sécurité tant que le tweak reste actif.",
+      "categoryFr": "Système",
+      "noteFr": "À réserver à un poste de test isolé. Un redémarrage est nécessaire. Restaurez immédiatement via le journal de rollback après le test."
     }
   ],
   "appxAllowlist": [
     {
       "packageFamily": "Clipchamp.Clipchamp_yxz26nhyzhsrt",
       "label": "Clipchamp",
-      "description": "Éditeur vidéo grand public préinstallé.",
+      "description": "Preinstalled consumer video editor.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Clipchamp",
+      "descriptionFr": "Éditeur vidéo grand public préinstallé."
     },
     {
       "packageFamily": "Microsoft.BingNews_8wekyb3d8bbwe",
-      "label": "Microsoft News / Actualités",
-      "description": "Application d'actualités Bing.",
+      "label": "Microsoft News",
+      "description": "Bing news app.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Microsoft News / Actualités",
+      "descriptionFr": "Application d'actualités Bing."
     },
     {
       "packageFamily": "Microsoft.BingWeather_8wekyb3d8bbwe",
-      "label": "Météo",
-      "description": "Application Météo Bing.",
+      "label": "Weather",
+      "description": "Bing Weather app.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Météo",
+      "descriptionFr": "Application Météo Bing."
     },
     {
       "packageFamily": "Microsoft.GetHelp_8wekyb3d8bbwe",
-      "label": "Obtenir de l'aide",
-      "description": "Application de support et d'aide Windows.",
+      "label": "Get Help",
+      "description": "Windows help and support app.",
       "risk": "safe",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Obtenir de l'aide",
+      "descriptionFr": "Application de support et d'aide Windows."
     },
     {
       "packageFamily": "Microsoft.Getstarted_8wekyb3d8bbwe",
-      "label": "Conseils (Tips)",
-      "description": "Application de conseils et tutoriels Windows.",
+      "label": "Tips",
+      "description": "Windows tips and tutorials app.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Conseils (Tips)",
+      "descriptionFr": "Application de conseils et tutoriels Windows."
     },
     {
       "packageFamily": "Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe",
       "label": "Solitaire & Casual Games",
-      "description": "Collection de jeux de cartes préinstallée.",
+      "description": "Preinstalled card game collection.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Solitaire & Casual Games",
+      "descriptionFr": "Collection de jeux de cartes préinstallée."
     },
     {
       "packageFamily": "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe",
-      "label": "Hub de commentaires",
-      "description": "Application d'envoi de retours à Microsoft.",
+      "label": "Feedback Hub",
+      "description": "App for sending feedback to Microsoft.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Hub de commentaires",
+      "descriptionFr": "Application d'envoi de retours à Microsoft."
     },
     {
       "packageFamily": "Microsoft.Microsoft3DViewer_8wekyb3d8bbwe",
-      "label": "Visionneuse 3D",
-      "description": "Visionneuse de modèles 3D.",
+      "label": "3D Viewer",
+      "description": "3D model viewer.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Visionneuse 3D",
+      "descriptionFr": "Visionneuse de modèles 3D."
     },
     {
       "packageFamily": "Microsoft.MixedReality.Portal_8wekyb3d8bbwe",
-      "label": "Portail Mixed Reality",
-      "description": "Portail de réalité mixte, inutile sans casque compatible.",
+      "label": "Mixed Reality Portal",
+      "description": "Mixed Reality portal, unnecessary without a compatible headset.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Portail Mixed Reality",
+      "descriptionFr": "Portail de réalité mixte, inutile sans casque compatible."
     },
     {
       "packageFamily": "Microsoft.WindowsMaps_8wekyb3d8bbwe",
-      "label": "Cartes",
-      "description": "Application de cartographie et d'itinéraires.",
+      "label": "Maps",
+      "description": "Mapping and directions app.",
       "risk": "safe",
-      "recommended": true
+      "recommended": true,
+      "labelFr": "Cartes",
+      "descriptionFr": "Application de cartographie et d'itinéraires."
     },
     {
       "packageFamily": "Microsoft.ZuneVideo_8wekyb3d8bbwe",
-      "label": "Films & TV",
-      "description": "Lecteur vidéo et boutique Microsoft.",
+      "label": "Movies & TV",
+      "description": "Microsoft video player and store.",
       "risk": "safe",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Films & TV",
+      "descriptionFr": "Lecteur vidéo et boutique Microsoft."
     },
     {
       "packageFamily": "Microsoft.549981C3F5F10_8wekyb3d8bbwe",
       "label": "Cortana",
-      "description": "Ancien assistant vocal, remplacé par Copilot sur Windows 11.",
+      "description": "Legacy voice assistant, replaced by Copilot on Windows 11.",
       "risk": "safe",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Cortana",
+      "descriptionFr": "Ancien assistant vocal, remplacé par Copilot sur Windows 11."
     },
     {
       "packageFamily": "Microsoft.SkypeApp_kzf8qxf38zg5c",
       "label": "Skype",
-      "description": "Client de messagerie et d'appels Skype.",
+      "description": "Skype messaging and calling client.",
       "risk": "moderate",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Skype",
+      "descriptionFr": "Client de messagerie et d'appels Skype."
     },
     {
       "packageFamily": "MicrosoftTeams_8wekyb3d8bbwe",
-      "label": "Microsoft Teams (personnel)",
-      "description": "Application Teams grand public préinstallée (distincte de Teams Entreprise).",
+      "label": "Microsoft Teams (personal)",
+      "description": "Preinstalled consumer Teams app (separate from Teams for work).",
       "risk": "moderate",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Microsoft Teams (personnel)",
+      "descriptionFr": "Application Teams grand public préinstallée (distincte de Teams Entreprise)."
     },
     {
       "packageFamily": "Microsoft.YourPhone_8wekyb3d8bbwe",
-      "label": "Phone Link (Votre téléphone)",
-      "description": "Liaison smartphone / PC. À conserver si vous utilisez la synchronisation mobile.",
+      "label": "Phone Link",
+      "description": "Smartphone-to-PC linking. Keep it if you use mobile sync.",
       "risk": "moderate",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Phone Link (Votre téléphone)",
+      "descriptionFr": "Liaison smartphone / PC. À conserver si vous utilisez la synchronisation mobile."
     },
     {
       "packageFamily": "Microsoft.GamingApp_8wekyb3d8bbwe",
-      "label": "Xbox (application)",
-      "description": "Application Xbox et Game Pass. À conserver pour le gaming.",
+      "label": "Xbox (app)",
+      "description": "Xbox app and Game Pass. Keep it for gaming.",
       "risk": "moderate",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Xbox (application)",
+      "descriptionFr": "Application Xbox et Game Pass. À conserver pour le gaming."
     },
     {
       "packageFamily": "Microsoft.XboxGameOverlay_8wekyb3d8bbwe",
       "label": "Xbox Game Overlay",
-      "description": "Superposition en jeu de la Xbox Game Bar. À conserver pour le gaming.",
+      "description": "In-game Xbox Game Bar overlay. Keep it for gaming.",
       "risk": "moderate",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Xbox Game Overlay",
+      "descriptionFr": "Superposition en jeu de la Xbox Game Bar. À conserver pour le gaming."
     },
     {
       "packageFamily": "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe",
       "label": "Xbox Gaming Overlay",
-      "description": "Composant de la barre de jeu Xbox (captures, widget).",
+      "description": "Xbox Game Bar component (captures, widgets).",
       "risk": "moderate",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Xbox Gaming Overlay",
+      "descriptionFr": "Composant de la barre de jeu Xbox (captures, widget)."
     },
     {
       "packageFamily": "Microsoft.ZuneMusic_8wekyb3d8bbwe",
-      "label": "Media Player (ancien Groove)",
-      "description": "Lecteur multimédia Microsoft. VLC est inclus dans les profils WinOps.",
+      "label": "Media Player (formerly Groove)",
+      "description": "Microsoft media player. VLC is included in WinOps profiles.",
       "risk": "moderate",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Media Player (ancien Groove)",
+      "descriptionFr": "Lecteur multimédia Microsoft. VLC est inclus dans les profils WinOps."
     },
     {
       "packageFamily": "Microsoft.Todos_8wekyb3d8bbwe",
       "label": "Microsoft To Do",
-      "description": "Gestionnaire de tâches Microsoft.",
+      "description": "Microsoft task manager.",
       "risk": "moderate",
-      "recommended": false
+      "recommended": false,
+      "labelFr": "Microsoft To Do",
+      "descriptionFr": "Gestionnaire de tâches Microsoft."
     }
   ]
 }

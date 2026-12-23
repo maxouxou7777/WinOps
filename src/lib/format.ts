@@ -1,4 +1,15 @@
 import type { RegistryChange } from "./types";
+import { dateLocale, type Language } from "./i18n";
+
+let activeLanguage: Language = "en";
+
+export function setFormatLanguage(language: Language): void {
+  activeLanguage = language;
+}
+
+export function getFormatLanguage(): Language {
+  return activeLanguage;
+}
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(" ");
@@ -14,50 +25,61 @@ export function errorMessage(error: unknown): string {
   try {
     return JSON.stringify(error);
   } catch {
-    return "Erreur inconnue";
+    return activeLanguage === "fr" ? "Erreur inconnue" : "Unknown error";
   }
 }
 
-const BYTE_UNITS = ["o", "Ko", "Mo", "Go", "To", "Po"];
+const BYTE_UNITS: Record<Language, string[]> = {
+  en: ["B", "KB", "MB", "GB", "TB", "PB"],
+  fr: ["o", "Ko", "Mo", "Go", "To", "Po"],
+};
 
 export function formatBytes(bytes: number | null | undefined, forceDecimals?: number): string {
-  if (bytes === null || bytes === undefined || !Number.isFinite(bytes) || bytes <= 0) {
-    return bytes === 0 ? "0 o" : "—";
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes) || bytes < 0) {
+    return "—";
   }
+  if (bytes === 0) return `0 ${BYTE_UNITS[activeLanguage][0]}`;
   let value = bytes;
   let unit = 0;
-  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+  while (value >= 1024 && unit < BYTE_UNITS[activeLanguage].length - 1) {
     value /= 1024;
     unit += 1;
   }
   let decimals = forceDecimals;
   if (decimals === undefined) {
-    if (unit === 0) decimals = 0;
+    if (unit === 0 || Math.abs(value - Math.round(value)) < 0.005) decimals = 0;
     else if (value >= 100) decimals = 0;
     else if (value >= 10) decimals = 1;
     else decimals = 2;
   }
-  const formatted = new Intl.NumberFormat("fr-FR", {
+  const formatted = new Intl.NumberFormat(dateLocale(activeLanguage), {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
   }).format(value);
-  return `${formatted} ${BYTE_UNITS[unit]}`;
+  return `${formatted} ${BYTE_UNITS[activeLanguage][unit]}`;
 }
 
 export function formatPercent(value: number, decimals = 0): string {
-  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: decimals }).format(value)} %`;
+  const formatted = new Intl.NumberFormat(dateLocale(activeLanguage), { maximumFractionDigits: decimals }).format(value);
+  return activeLanguage === "fr" ? `${formatted} %` : `${formatted}%`;
 }
 
 export function formatUptime(totalSeconds: number): string {
-  if (!Number.isFinite(totalSeconds) || totalSeconds < 60) return "< 1 min";
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 60) return activeLanguage === "fr" ? "< 1 min" : "< 1 min";
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
+  if (activeLanguage === "fr") {
+    const parts: string[] = [];
+    if (days > 0) parts.push(`${days} j`);
+    if (hours > 0) parts.push(`${hours} h`);
+    if (minutes > 0 && (days === 0 || hours === 0)) parts.push(`${minutes} min`);
+    return parts.join(" ") || "< 1 min";
+  }
   const parts: string[] = [];
-  if (days > 0) parts.push(`${days} j`);
-  if (hours > 0) parts.push(`${hours} h`);
-  if (minutes > 0 && days === 0) parts.push(`${minutes} min`);
-  else if (minutes > 0 && days > 0 && hours === 0) parts.push(`${minutes} min`);
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0 && (days === 0 || hours === 0)) parts.push(`${minutes}m`);
   return parts.join(" ") || "< 1 min";
 }
 
@@ -65,7 +87,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat(dateLocale(activeLanguage), {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -81,7 +103,11 @@ export function formatShortDate(value: string | null | undefined): string {
     ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
     : new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(dateLocale(activeLanguage), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
 }
 
 export function formatLogTime(date: Date): string {
@@ -91,20 +117,21 @@ export function formatLogTime(date: Date): string {
 
 export function formatGhz(mhz: number, digits = 2): string {
   if (!Number.isFinite(mhz) || mhz <= 0) return "—";
-  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: digits }).format(mhz / 1000)} GHz`;
+  return `${new Intl.NumberFormat(dateLocale(activeLanguage), { maximumFractionDigits: digits }).format(mhz / 1000)} GHz`;
 }
 
 export function formatMhz(mhz: number): string {
   if (!Number.isFinite(mhz) || mhz <= 0) return "—";
-  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(mhz)} MT/s`;
+  return `${new Intl.NumberFormat(dateLocale(activeLanguage), { maximumFractionDigits: 0 }).format(mhz)} MT/s`;
 }
 
 export function formatNumber(value: number): string {
-  return new Intl.NumberFormat("fr-FR").format(value);
+  return new Intl.NumberFormat(dateLocale(activeLanguage)).format(value);
 }
 
 export function phoneKey(partialKey: string): string {
-  return partialKey ? `•••••-${partialKey}` : "Indisponible";
+  if (!partialKey) return activeLanguage === "fr" ? "Indisponible" : "Unavailable";
+  return `•••••-${partialKey}`;
 }
 
 export function maskProfileName(name: string): string {
@@ -143,9 +170,9 @@ export function riskLabel(risk: string): string {
     case "safe":
       return "Safe";
     case "moderate":
-      return "Modéré";
+      return activeLanguage === "fr" ? "Modéré" : "Moderate";
     case "destructive":
-      return "Destructif";
+      return activeLanguage === "fr" ? "Destructif" : "Destructive";
     default:
       return risk;
   }
@@ -167,5 +194,5 @@ export function truncateMiddle(value: string, max = 28): string {
 }
 
 export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count > 1 ? plural : singular}`;
+  return `${count} ${count === 1 ? singular : plural}`;
 }

@@ -30,8 +30,168 @@ import {
   initials,
   phoneKey,
 } from "../lib/format";
+import type { Language } from "../lib/i18n";
 import type { CreateUserRequest, LicensesInfo, LocalUser } from "../lib/types";
 import { useApp } from "../state/app-context";
+
+const COPY = {
+  en: {
+    title: "Users & licenses",
+    subtitle: "Local accounts, quick creation of a standard or administrator user, and Windows / Office license status.",
+    refresh: "Refresh",
+    localAccounts: "Local accounts",
+    loading: "Loading…",
+    accountCount: (count: number) => `${count} account${count === 1 ? "" : "s"}`,
+    refreshFailed: (error: string) => `Refresh failed: ${error}`,
+    accountsUnreadable: "Local accounts unreadable",
+    retry: "Retry",
+    noAccountsTitle: "No local accounts detected",
+    noAccountsDescription: "Get-LocalUser returned no accounts.",
+    colAccount: "Account",
+    colStatus: "Status",
+    colGroup: "Group",
+    colLastLogon: "Last logon",
+    enabled: "Enabled",
+    disabled: "Disabled",
+    admin: "Admin",
+    standard: "Standard",
+    never: "Never",
+    createTitle: "Create a local account",
+    username: "Username",
+    usernameHint: "20 characters max · letters, digits, . _ -",
+    usernamePlaceholder: "workshop.01",
+    fullName: "Full name (optional)",
+    fullNamePlaceholder: "Workshop account",
+    password: "Password",
+    passwordHint: "At least 8 characters",
+    confirmPassword: "Confirm password",
+    role: "Account role",
+    standardDescription: "Everyday use, without UAC elevation.",
+    adminDescription: "Added to the Administrators group (S-1-5-32-544).",
+    adminLockedHint: "Administrator rights required to create an account. Enable Dry-Run to preview the commands.",
+    dryRunHint: "Dry-Run: command preview only, no account is created.",
+    passwordHiddenHint: "The password never appears in the displayed commands.",
+    dryRunButton: "Dry-Run preview",
+    createButton: "Create account",
+    validation: {
+      usernameRequired: "Username is required.",
+      usernameMax: "Maximum 20 characters.",
+      usernameFormat: "Letters, digits, dot, hyphen and underscore; must not end with a dot.",
+      passwordMin: "At least 8 characters.",
+      passwordMismatch: "Passwords do not match.",
+    },
+    confirmTitle: (username: string) => `Create local account "${username}"`,
+    confirmDescription: (admin: boolean) =>
+      `A${admin ? "n administrator (added to group S-1-5-32-544)" : " standard"} account will be created. The password is passed through the WINOPS_NEW_USER_PASSWORD environment variable, never on the command line.`,
+    fullNameDetail: (fullName: string) => `Full name: ${fullName}`,
+    noFullNameDetail: "No full name provided.",
+    noExpiryDetail: "The account is created without expiry and the password is not marked as never expiring.",
+    duplicateUsername: "A local account with this name already exists.",
+    createFailed: "Account creation failed",
+    licensesTitle: "Detected licenses",
+    reload: "Reload",
+    licensesUnavailable: "Licenses unavailable",
+    channel: "Channel",
+    partialKey: "Partial key",
+    sppStatus: "SPP status",
+    noWindowsProduct: "No Windows product found.",
+    officeActive: "Active",
+    officeReview: "Needs review",
+    officeSubscription: "Subscription",
+    officeAbsent: "Not installed",
+    officeKey: (key: string) => `key ${key}`,
+    noOfficeEntries:
+      "No Office entry with a partial key in SPP. A Microsoft 365 license is usually tied to an account and does not appear in this query.",
+    noOfficeInstalled: "No Click-to-Run Office installation or local Office license detected.",
+    workstationContext: "Workstation context",
+    host: "Host",
+    currentUser: "Current user",
+    rights: "Rights",
+    mode: "Mode",
+    winopsVersion: "WinOps version",
+    dryRunActive: "Dry-Run active",
+    liveExecution: "Live execution",
+    dataFolder: "Data folder",
+  },
+  fr: {
+    title: "Comptes & licences",
+    subtitle: "Comptes locaux, création rapide d'un utilisateur standard ou administrateur, et état des licences Windows / Office.",
+    refresh: "Actualiser",
+    localAccounts: "Comptes locaux",
+    loading: "Chargement…",
+    accountCount: (count: number) => `${count} compte${count > 1 ? "s" : ""}`,
+    refreshFailed: (error: string) => `Actualisation en échec : ${error}`,
+    accountsUnreadable: "Comptes locaux illisibles",
+    retry: "Réessayer",
+    noAccountsTitle: "Aucun compte local détecté",
+    noAccountsDescription: "Get-LocalUser n'a renvoyé aucun compte.",
+    colAccount: "Compte",
+    colStatus: "Statut",
+    colGroup: "Groupe",
+    colLastLogon: "Dernière ouverture",
+    enabled: "Actif",
+    disabled: "Désactivé",
+    admin: "Admin",
+    standard: "Standard",
+    never: "Jamais",
+    createTitle: "Créer un compte local",
+    username: "Nom d'utilisateur",
+    usernameHint: "20 caractères max · lettres, chiffres, . _ -",
+    usernamePlaceholder: "atelier.01",
+    fullName: "Nom complet (optionnel)",
+    fullNamePlaceholder: "Compte atelier",
+    password: "Mot de passe",
+    passwordHint: "8 caractères minimum",
+    confirmPassword: "Confirmer le mot de passe",
+    role: "Rôle du compte",
+    standardDescription: "Usage quotidien, sans élévation UAC.",
+    adminDescription: "Ajouté au groupe Administrateurs (S-1-5-32-544).",
+    adminLockedHint: "Admin requis pour créer un compte. Activez Dry-Run pour prévisualiser les commandes.",
+    dryRunHint: "Dry-Run : aperçu des commandes, aucun compte créé.",
+    passwordHiddenHint: "Le mot de passe n'apparaît jamais dans les commandes affichées.",
+    dryRunButton: "Aperçu Dry-Run",
+    createButton: "Créer le compte",
+    validation: {
+      usernameRequired: "Nom d'utilisateur requis.",
+      usernameMax: "20 caractères maximum.",
+      usernameFormat: "Lettres, chiffres, point, tiret et underscore ; ne finit pas par un point.",
+      passwordMin: "8 caractères minimum.",
+      passwordMismatch: "Les mots de passe ne correspondent pas.",
+    },
+    confirmTitle: (username: string) => `Créer le compte local « ${username} »`,
+    confirmDescription: (admin: boolean) =>
+      `Un compte ${admin ? "administrateur (ajouté au groupe S-1-5-32-544)" : "standard"} sera créé. Le mot de passe est transmis par la variable d'environnement WINOPS_NEW_USER_PASSWORD, jamais en argument de commande.`,
+    fullNameDetail: (fullName: string) => `Nom complet : ${fullName}`,
+    noFullNameDetail: "Aucun nom complet renseigné.",
+    noExpiryDetail: "Le compte est créé sans expiration et le mot de passe n'est pas marqué comme n'expirant jamais.",
+    duplicateUsername: "Un compte local porte déjà ce nom.",
+    createFailed: "Création impossible",
+    licensesTitle: "Licences détectées",
+    reload: "Recharger",
+    licensesUnavailable: "Licences indisponibles",
+    channel: "Canal",
+    partialKey: "Clé partielle",
+    sppStatus: "Statut SPP",
+    noWindowsProduct: "Aucun produit Windows localisé.",
+    officeActive: "Actif",
+    officeReview: "À vérifier",
+    officeSubscription: "Abonnement",
+    officeAbsent: "Absent",
+    officeKey: (key: string) => `clé ${key}`,
+    noOfficeEntries:
+      "Aucune entrée Office avec clé partielle dans SPP. Une licence Microsoft 365 est généralement liée à un compte et n'apparaît pas dans cette requête.",
+    noOfficeInstalled: "Aucune installation Office Click-to-Run ou licence Office locale détectée.",
+    workstationContext: "Contexte du poste",
+    host: "Hôte",
+    currentUser: "Utilisateur courant",
+    rights: "Droits",
+    mode: "Mode",
+    winopsVersion: "Version WinOps",
+    dryRunActive: "Dry-Run actif",
+    liveExecution: "Exécution réelle",
+    dataFolder: "Dossier de données",
+  },
+};
 
 interface FormState {
   username: string;
@@ -49,8 +209,10 @@ const EMPTY_FORM: FormState = {
   role: "standard",
 };
 
-function previewCreateCommands(request: CreateUserRequest): string[] {
-  let create = `New-LocalUser -Name '${request.username}' -Password (ConvertTo-SecureString $env:WINOPS_NEW_USER_PASSWORD -AsPlainText -Force) -Description 'Compte local créé par WinOps' -AccountNeverExpires`;
+function previewCreateCommands(request: CreateUserRequest, language: Language): string[] {
+  const description =
+    language === "fr" ? "Compte local créé par WinOps" : "Local account created by WinOps";
+  let create = `New-LocalUser -Name '${request.username}' -Password (ConvertTo-SecureString $env:WINOPS_NEW_USER_PASSWORD -AsPlainText -Force) -Description '${description}' -AccountNeverExpires`;
   if (request.fullName) create += ` -FullName '${request.fullName.replace(/'/g, "''")}'`;
   const commands = [create];
   if (request.role === "admin") {
@@ -104,7 +266,8 @@ function LicenseRow({ label, children, mono = false }: { label: string; children
 }
 
 export function UsersLicensesPage() {
-  const { appInfo, dryRun, confirm, showResult, pushToast } = useApp();
+  const { appInfo, dryRun, confirm, showResult, pushToast, language } = useApp();
+  const c = COPY[language];
   const [users, setUsers] = useState<LocalUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState<string | null>(null);
@@ -144,7 +307,7 @@ export function UsersLicensesPage() {
   useEffect(() => {
     void loadUsers();
     void loadLicenses();
-  }, [loadUsers, loadLicenses]);
+  }, [loadUsers, loadLicenses, language]);
 
   const refreshAll = async () => {
     setRefreshing(true);
@@ -166,13 +329,13 @@ export function UsersLicensesPage() {
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
     const username = form.username.trim();
-    if (!username) errors.username = "Nom d'utilisateur requis.";
-    else if (username.length > 20) errors.username = "20 caractères maximum.";
+    if (!username) errors.username = c.validation.usernameRequired;
+    else if (username.length > 20) errors.username = c.validation.usernameMax;
     else if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(username) || username.endsWith(".")) {
-      errors.username = "Lettres, chiffres, point, tiret et underscore ; ne finit pas par un point.";
+      errors.username = c.validation.usernameFormat;
     }
-    if (form.password.length < 8) errors.password = "8 caractères minimum.";
-    if (form.confirm !== form.password) errors.confirm = "Les mots de passe ne correspondent pas.";
+    if (form.password.length < 8) errors.password = c.validation.passwordMin;
+    if (form.confirm !== form.password) errors.confirm = c.validation.passwordMismatch;
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -187,7 +350,7 @@ export function UsersLicensesPage() {
       password: form.password,
       role: form.role,
     };
-    const commands = previewCreateCommands(request);
+    const commands = previewCreateCommands(request, language);
 
     if (dryRun) {
       void (async () => {
@@ -205,15 +368,15 @@ export function UsersLicensesPage() {
     }
 
     confirm({
-      title: `Créer le compte local « ${request.username} »`,
-      description: `Un compte ${request.role === "admin" ? "administrateur (ajouté au groupe S-1-5-32-544)" : "standard"} sera créé. Le mot de passe est transmis par la variable d'environnement WINOPS_NEW_USER_PASSWORD, jamais en argument de commande.`,
+      title: c.confirmTitle(request.username),
+      description: c.confirmDescription(request.role === "admin"),
       commands,
       details: [
-        request.fullName ? `Nom complet : ${request.fullName}` : "Aucun nom complet renseigné.",
-        "Le compte est créé sans expiration et le mot de passe n'est pas marqué comme n'expirant jamais.",
+        request.fullName ? c.fullNameDetail(request.fullName) : c.noFullNameDetail,
+        c.noExpiryDetail,
       ],
       allowRestorePoint: false,
-      confirmLabel: "Créer le compte",
+      confirmLabel: c.createButton,
       onConfirm: async () => {
         setCreating(true);
         setFormError(null);
@@ -226,7 +389,7 @@ export function UsersLicensesPage() {
             await loadUsers(false);
           } else {
             if (/existe déjà|already exists/i.test(operation.message)) {
-              setFieldErrors((previous) => ({ ...previous, username: "Un compte local porte déjà ce nom." }));
+              setFieldErrors((previous) => ({ ...previous, username: c.duplicateUsername }));
             }
             setFormError(operation.message);
             pushToast({ tone: "error", title: operation.title, message: operation.message });
@@ -234,7 +397,7 @@ export function UsersLicensesPage() {
         } catch (error) {
           const message = errorMessage(error);
           setFormError(message);
-          pushToast({ tone: "error", title: "Création impossible", message });
+          pushToast({ tone: "error", title: c.createFailed, message });
         } finally {
           setCreating(false);
         }
@@ -247,13 +410,19 @@ export function UsersLicensesPage() {
   const office = licenses?.office;
   const officeTone = office?.status === "licensed" ? "success" : office?.status === "unlicensed" ? "danger" : "neutral";
   const officeBadge =
-    office?.status === "licensed" ? "Actif" : office?.status === "unlicensed" ? "À vérifier" : office?.installed ? "Abonnement" : "Absent";
+    office?.status === "licensed"
+      ? c.officeActive
+      : office?.status === "unlicensed"
+        ? c.officeReview
+        : office?.installed
+          ? c.officeSubscription
+          : c.officeAbsent;
 
   return (
     <div className="h-full overflow-y-auto px-6 py-5">
       <PageHeader
-        title="Comptes & licences"
-        subtitle="Comptes locaux, création rapide d'un utilisateur standard ou administrateur, et état des licences Windows / Office."
+        title={c.title}
+        subtitle={c.subtitle}
         actions={
           <Button
             variant="secondary"
@@ -262,7 +431,7 @@ export function UsersLicensesPage() {
             onClick={() => void refreshAll()}
             disabled={refreshing}
           >
-            Actualiser
+            {c.refresh}
           </Button>
         }
       />
@@ -272,13 +441,13 @@ export function UsersLicensesPage() {
           <Panel>
             <PanelHeader
               icon={Users}
-              title="Comptes locaux"
-              meta={usersLoading && users.length === 0 ? "Chargement…" : `${users.length} compte${users.length > 1 ? "s" : ""}`}
+              title={c.localAccounts}
+              meta={usersLoading && users.length === 0 ? c.loading : c.accountCount(users.length)}
             />
             {usersError && users.length > 0 && (
               <div className="flex items-start gap-2 border-b border-warning/20 bg-warning/[0.06] px-3.5 py-2 text-[11px] text-[#FCD34D]">
                 <AlertTriangle size={13} className="mt-[2px] shrink-0" />
-                <span>Actualisation en échec : {usersError}</span>
+                <span>{c.refreshFailed(usersError)}</span>
               </div>
             )}
             {usersLoading && users.length === 0 ? (
@@ -297,29 +466,29 @@ export function UsersLicensesPage() {
             ) : usersError && users.length === 0 ? (
               <EmptyState
                 icon={AlertTriangle}
-                title="Comptes locaux illisibles"
+                title={c.accountsUnreadable}
                 description={usersError}
                 action={
                   <Button size="sm" variant="secondary" icon={<RefreshCw size={13} />} onClick={() => void loadUsers()}>
-                    Réessayer
+                    {c.retry}
                   </Button>
                 }
               />
             ) : users.length === 0 ? (
-              <EmptyState icon={Users} title="Aucun compte local détecté" description="Get-LocalUser n'a renvoyé aucun compte." />
+              <EmptyState icon={Users} title={c.noAccountsTitle} description={c.noAccountsDescription} />
             ) : (
               <>
-                <div className="grid h-8 grid-cols-[minmax(0,1fr)_78px_108px_132px] items-center gap-3 border-b border-border bg-inset px-3.5 text-[10px] font-medium uppercase tracking-[0.08em] text-faint">
-                  <span>Compte</span>
-                  <span>Statut</span>
-                  <span>Groupe</span>
-                  <span>Dernière ouverture</span>
+                <div className="grid h-8 grid-cols-[minmax(0,1fr)_78px_108px_156px] items-center gap-3 border-b border-border bg-inset px-3.5 text-[10px] font-medium uppercase tracking-[0.08em] text-faint">
+                  <span>{c.colAccount}</span>
+                  <span>{c.colStatus}</span>
+                  <span>{c.colGroup}</span>
+                  <span>{c.colLastLogon}</span>
                 </div>
                 <div>
                   {users.map((user) => (
                     <div
                       key={user.username}
-                      className="grid grid-cols-[minmax(0,1fr)_78px_108px_132px] items-center gap-3 border-b border-border/70 px-3.5 py-2 last:border-b-0"
+                      className="grid grid-cols-[minmax(0,1fr)_78px_108px_156px] items-center gap-3 border-b border-border/70 px-3.5 py-2 last:border-b-0"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-border bg-inset font-mono text-[10px] text-muted">
@@ -334,16 +503,16 @@ export function UsersLicensesPage() {
                       </div>
                       <div>
                         <Badge tone={user.enabled ? "success" : "neutral"} dot>
-                          {user.enabled ? "Actif" : "Désactivé"}
+                          {user.enabled ? c.enabled : c.disabled}
                         </Badge>
                       </div>
                       <div>
                         <Badge tone={user.isAdmin ? "accent" : "neutral"}>
-                          {user.isAdmin ? "Admin" : "Standard"}
+                          {user.isAdmin ? c.admin : c.standard}
                         </Badge>
                       </div>
                       <div className="truncate font-mono text-[11px] text-muted" title={user.lastLogon ?? undefined}>
-                        {user.lastLogon ? formatDateTime(user.lastLogon) : "Jamais"}
+                        {user.lastLogon ? formatDateTime(user.lastLogon) : c.never}
                       </div>
                     </div>
                   ))}
@@ -353,15 +522,15 @@ export function UsersLicensesPage() {
           </Panel>
 
           <Panel>
-            <PanelHeader icon={UserPlus} title="Créer un compte local" meta="New-LocalUser" />
+            <PanelHeader icon={UserPlus} title={c.createTitle} meta="New-LocalUser" />
             <form onSubmit={handleSubmit} noValidate className="space-y-3.5 p-3.5">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Nom d'utilisateur" htmlFor="new-username" error={fieldErrors.username} hint="20 caractères max · lettres, chiffres, . _ -">
+                <Field label={c.username} htmlFor="new-username" error={fieldErrors.username} hint={c.usernameHint}>
                   <Input
                     id="new-username"
                     value={form.username}
                     onChange={(event) => updateField("username", event.target.value)}
-                    placeholder="atelier.01"
+                    placeholder={c.usernamePlaceholder}
                     autoComplete="off"
                     spellCheck={false}
                     maxLength={20}
@@ -369,12 +538,12 @@ export function UsersLicensesPage() {
                     aria-invalid={Boolean(fieldErrors.username)}
                   />
                 </Field>
-                <Field label="Nom complet (optionnel)" htmlFor="new-fullname" error={fieldErrors.fullName}>
+                <Field label={c.fullName} htmlFor="new-fullname" error={fieldErrors.fullName}>
                   <Input
                     id="new-fullname"
                     value={form.fullName}
                     onChange={(event) => updateField("fullName", event.target.value)}
-                    placeholder="Compte atelier"
+                    placeholder={c.fullNamePlaceholder}
                     autoComplete="off"
                     maxLength={100}
                     aria-invalid={Boolean(fieldErrors.fullName)}
@@ -383,7 +552,7 @@ export function UsersLicensesPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Mot de passe" htmlFor="new-password" error={fieldErrors.password} hint="8 caractères minimum">
+                <Field label={c.password} htmlFor="new-password" error={fieldErrors.password} hint={c.passwordHint}>
                   <Input
                     id="new-password"
                     type="password"
@@ -395,7 +564,7 @@ export function UsersLicensesPage() {
                     aria-invalid={Boolean(fieldErrors.password)}
                   />
                 </Field>
-                <Field label="Confirmer le mot de passe" htmlFor="new-password-confirm" error={fieldErrors.confirm}>
+                <Field label={c.confirmPassword} htmlFor="new-password-confirm" error={fieldErrors.confirm}>
                   <Input
                     id="new-password-confirm"
                     type="password"
@@ -410,8 +579,8 @@ export function UsersLicensesPage() {
               </div>
 
               <div>
-                <div className="mb-1.5 text-[11px] font-medium text-muted">Rôle du compte</div>
-                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Rôle du compte">
+                <div className="mb-1.5 text-[11px] font-medium text-muted">{c.role}</div>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={c.role}>
                   <button
                     type="button"
                     role="radio"
@@ -426,8 +595,8 @@ export function UsersLicensesPage() {
                   >
                     <User size={14} strokeWidth={1.75} className="mt-[3px] shrink-0 text-muted" />
                     <span className="min-w-0">
-                      <span className="block text-xs font-medium text-text">Standard</span>
-                      <span className="mt-0.5 block text-[11px] leading-4 text-muted">Usage quotidien, sans élévation UAC.</span>
+                      <span className="block text-xs font-medium text-text">{c.standard}</span>
+                      <span className="mt-0.5 block text-[11px] leading-4 text-muted">{c.standardDescription}</span>
                     </span>
                   </button>
                   <button
@@ -444,9 +613,9 @@ export function UsersLicensesPage() {
                   >
                     <ShieldCheck size={14} strokeWidth={1.75} className="mt-[3px] shrink-0 text-muted" />
                     <span className="min-w-0">
-                      <span className="block text-xs font-medium text-text">Administrateur</span>
+                      <span className="block text-xs font-medium text-text">{c.admin}</span>
                       <span className="mt-0.5 block text-[11px] leading-4 text-muted">
-                        Ajouté au groupe Administrateurs (S-1-5-32-544).
+                        {c.adminDescription}
                       </span>
                     </span>
                   </button>
@@ -465,13 +634,11 @@ export function UsersLicensesPage() {
                   {adminLocked ? (
                     <>
                       <Lock size={13} className="mt-[2px] shrink-0 text-warning" strokeWidth={1.75} />
-                      <span>Admin requis pour créer un compte. Activez Dry-Run pour prévisualiser les commandes.</span>
+                      <span>{c.adminLockedHint}</span>
                     </>
                   ) : (
                     <span>
-                      {dryRun
-                        ? "Dry-Run : aperçu des commandes, aucun compte créé."
-                        : "Le mot de passe n'apparaît jamais dans les commandes affichées."}
+                      {dryRun ? c.dryRunHint : c.passwordHiddenHint}
                     </span>
                   )}
                 </div>
@@ -482,7 +649,7 @@ export function UsersLicensesPage() {
                   loading={creating}
                   disabled={creating || adminLocked}
                 >
-                  {dryRun ? "Aperçu Dry-Run" : "Créer le compte"}
+                  {dryRun ? c.dryRunButton : c.createButton}
                 </Button>
               </div>
             </form>
@@ -493,7 +660,7 @@ export function UsersLicensesPage() {
           <Panel>
             <PanelHeader
               icon={KeyRound}
-              title="Licences détectées"
+              title={c.licensesTitle}
               meta="SPP · Office"
               actions={
                 licensesError ? (
@@ -502,7 +669,7 @@ export function UsersLicensesPage() {
                     onClick={() => void loadLicenses(false)}
                     className="inline-flex items-center gap-1 text-[11px] text-warning hover:underline"
                   >
-                    <RefreshCw size={11} /> Recharger
+                    <RefreshCw size={11} /> {c.reload}
                   </button>
                 ) : undefined
               }
@@ -521,7 +688,7 @@ export function UsersLicensesPage() {
                 <Skeleton className="h-24 w-full" />
               </div>
             ) : licensesError && !licenses ? (
-              <EmptyState icon={AlertTriangle} title="Licences indisponibles" description={licensesError} />
+              <EmptyState icon={AlertTriangle} title={c.licensesUnavailable} description={licensesError} />
             ) : licenses && win && office ? (
               <div>
                 <div className="p-3.5">
@@ -540,16 +707,16 @@ export function UsersLicensesPage() {
                     </Badge>
                   </div>
                   <div className="mt-3 divide-y divide-border/70 rounded border border-border bg-inset/50 px-3 py-1">
-                    <LicenseRow label="Canal">{win.channel}</LicenseRow>
-                    <LicenseRow label="Clé partielle" mono>
+                    <LicenseRow label={c.channel}>{win.channel}</LicenseRow>
+                    <LicenseRow label={c.partialKey} mono>
                       {phoneKey(win.partialKey)}
                     </LicenseRow>
-                    <LicenseRow label="Statut SPP" mono>
+                    <LicenseRow label={c.sppStatus} mono>
                       LicenseStatus = {win.statusCode}
                     </LicenseRow>
                   </div>
                   <div className="mt-2.5 break-words font-mono text-[11px] leading-[17px] text-faint">
-                    {win.productName || "Aucun produit Windows localisé."}
+                    {win.productName || c.noWindowsProduct}
                   </div>
                 </div>
 
@@ -600,24 +767,23 @@ export function UsersLicensesPage() {
                             <div key={index} className="rounded border border-border bg-inset/50 px-2.5 py-2">
                               <div className="flex items-start justify-between gap-2">
                                 <span className="min-w-0 break-words text-xs leading-[18px] text-text">{entry.name}</span>
-                                <Badge tone={entry.status === "Activé" ? "success" : "neutral"}>{entry.status}</Badge>
+                                <Badge tone={entry.status === "Activé" || entry.status === "Activated" ? "success" : "neutral"}>{entry.status}</Badge>
                               </div>
                               <div className="mt-1 font-mono text-[10.5px] leading-[16px] text-muted">
-                                {entry.channel} · clé {phoneKey(entry.partialKey)}
+                                {entry.channel} · {c.officeKey(phoneKey(entry.partialKey))}
                               </div>
                             </div>
                           ))}
                         </div>
                       ) : (
                         <p className="mt-3 text-xs leading-relaxed text-muted">
-                          Aucune entrée Office avec clé partielle dans SPP. Une licence Microsoft 365 est généralement liée à
-                          un compte et n'apparaît pas dans cette requête.
+                          {c.noOfficeEntries}
                         </p>
                       )}
                     </>
                   ) : (
                     <p className="mt-3 text-xs leading-relaxed text-muted">
-                      Aucune installation Office Click-to-Run ou licence Office locale détectée.
+                      {c.noOfficeInstalled}
                     </p>
                   )}
                 </div>
@@ -626,30 +792,30 @@ export function UsersLicensesPage() {
           </Panel>
 
           <Panel>
-            <PanelHeader icon={Server} title="Contexte du poste" />
+            <PanelHeader icon={Server} title={c.workstationContext} />
             <div className="divide-y divide-border/70 px-3.5 py-1">
-              <LicenseRow label="Hôte" mono>
+              <LicenseRow label={c.host} mono>
                 {appInfo?.hostname ?? "—"}
               </LicenseRow>
-              <LicenseRow label="Utilisateur courant" mono>
+              <LicenseRow label={c.currentUser} mono>
                 {appInfo?.username ?? "—"}
               </LicenseRow>
-              <LicenseRow label="Droits">
+              <LicenseRow label={c.rights}>
                 {appInfo?.isAdmin ? (
-                  <Badge tone="success">Admin</Badge>
+                  <Badge tone="success">{c.admin}</Badge>
                 ) : (
-                  <Badge tone="warning">Standard</Badge>
+                  <Badge tone="warning">{c.standard}</Badge>
                 )}
               </LicenseRow>
-              <LicenseRow label="Mode">
-                {dryRun ? <Badge tone="accent">Dry-Run actif</Badge> : <Badge tone="neutral">Exécution réelle</Badge>}
+              <LicenseRow label={c.mode}>
+                {dryRun ? <Badge tone="accent">{c.dryRunActive}</Badge> : <Badge tone="neutral">{c.liveExecution}</Badge>}
               </LicenseRow>
-              <LicenseRow label="Version WinOps" mono>
+              <LicenseRow label={c.winopsVersion} mono>
                 v{appInfo?.version ?? "0.1.0"}
               </LicenseRow>
             </div>
             <div className="border-t border-border px-3.5 py-2.5">
-              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-faint">Dossier de données</div>
+              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-faint">{c.dataFolder}</div>
               <div className="selectable mt-1 break-all font-mono text-[10.5px] leading-[16px] text-muted">
                 {appInfo?.dataDir ?? "—"}
               </div>

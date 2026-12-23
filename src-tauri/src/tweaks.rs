@@ -26,13 +26,32 @@ pub fn load_rollback_log(state: &AppState) -> RollbackLog {
     }
 }
 
+fn tweak_label(tweak: &Tweak) -> String {
+    platform::loc(&tweak.label, tweak.label_fr.as_deref())
+}
+
+fn tweak_note(tweak: &Tweak) -> Option<String> {
+    tweak
+        .note
+        .as_ref()
+        .map(|note| platform::loc(note, tweak.note_fr.as_deref()))
+}
+
 pub fn save_rollback_log(state: &AppState, log: &RollbackLog) -> Result<(), String> {
-    std::fs::create_dir_all(&state.data_dir)
-        .map_err(|e| format!("Impossible de créer {} : {e}", state.data_dir.display()))?;
+    std::fs::create_dir_all(&state.data_dir).map_err(|e| {
+        platform::choose(
+            format!("Unable to create {}: {e}", state.data_dir.display()),
+            format!("Impossible de créer {} : {e}", state.data_dir.display()),
+        )
+    })?;
     let mut content = serde_json::to_string_pretty(log).map_err(|e| e.to_string())?;
     content.push('\n');
-    std::fs::write(rollback_log_path(state), content.as_bytes())
-        .map_err(|e| format!("Écriture de rollback-log.json impossible : {e}"))
+    std::fs::write(rollback_log_path(state), content.as_bytes()).map_err(|e| {
+        platform::choose(
+            format!("Could not write rollback-log.json: {e}"),
+            format!("Écriture de rollback-log.json impossible : {e}"),
+        )
+    })
 }
 
 #[tauri::command]
@@ -80,11 +99,20 @@ fn restore_point_failure(
     commands: Vec<String>,
     context: &str,
 ) -> OperationResult {
-    let message = format!(
-        "{context} a été annulé : le point de restauration demandé n'a pas pu être créé. {}",
-        outcome.message
+    let message = platform::choose(
+        format!(
+            "{context} was cancelled: the requested restore point could not be created. {}",
+            outcome.message
+        ),
+        format!(
+            "{context} a été annulé : le point de restauration demandé n'a pas pu être créé. {}",
+            outcome.message
+        ),
     );
-    let mut result = OperationResult::failure("Point de restauration impossible", message);
+    let mut result = OperationResult::failure(
+        &platform::tr("Restore point unavailable", "Point de restauration impossible"),
+        message,
+    );
     result.commands = commands;
     result.restore_point = Some(outcome);
     result
@@ -142,11 +170,26 @@ pub fn set_drag_full_windows(
     ];
 
     if dry_run {
+        let behavior = if enabled {
+            platform::tr(
+                "window contents displayed while dragging",
+                "contenu affiché pendant le déplacement",
+            )
+        } else {
+            platform::tr(
+                "outline only while dragging",
+                "déplacement en contour simple",
+            )
+        };
         return Ok(OperationResult::dry_run(
-            "Aperçu — DragFullWindows",
-            format!(
-                "DragFullWindows serait défini à « {target} » ({}). Aucune modification réelle en mode Dry-Run.",
-                if enabled { "contenu affiché pendant le déplacement" } else { "déplacement en contour simple" }
+            &platform::tr("Preview — DragFullWindows", "Aperçu — DragFullWindows"),
+            platform::choose(
+                format!(
+                    "DragFullWindows would be set to \"{target}\" ({behavior}). No actual change in Dry-Run mode."
+                ),
+                format!(
+                    "DragFullWindows serait défini à « {target} » ({behavior}). Aucune modification réelle en mode Dry-Run."
+                ),
             ),
             commands,
         ));
@@ -159,8 +202,11 @@ pub fn set_drag_full_windows(
         .unwrap_or_else(|| "1".to_string());
     if current_value == target {
         let mut result = OperationResult::success(
-            "DragFullWindows inchangé",
-            format!("DragFullWindows vaut déjà « {target} »."),
+            &platform::tr("DragFullWindows unchanged", "DragFullWindows inchangé"),
+            platform::choose(
+                format!("DragFullWindows is already set to \"{target}\"."),
+                format!("DragFullWindows vaut déjà « {target} »."),
+            ),
         );
         result.commands = commands;
         return Ok(result);
@@ -168,7 +214,16 @@ pub fn set_drag_full_windows(
 
     let rp = match check_restore_point(create_restore_point, "DragFullWindows") {
         Ok(rp) => rp,
-        Err(outcome) => return Ok(restore_point_failure(outcome, commands, "Le changement DragFullWindows")),
+        Err(outcome) => {
+            return Ok(restore_point_failure(
+                outcome,
+                commands,
+                &platform::tr(
+                    "The DragFullWindows change",
+                    "Le changement DragFullWindows",
+                ),
+            ))
+        }
     };
 
     let backup = registry::backup_from_original(&change, original.as_ref(), target);
@@ -177,7 +232,10 @@ pub fn set_drag_full_windows(
         timestamp: platform::now_iso(),
         kind: "shortcut".to_string(),
         target: "drag-full-windows".to_string(),
-        label: "Contenu des fenêtres pendant le déplacement (DragFullWindows)".to_string(),
+        label: platform::tr(
+            "Window contents while dragging (DragFullWindows)",
+            "Contenu des fenêtres pendant le déplacement (DragFullWindows)",
+        ),
         risk: "safe".to_string(),
         reverted: false,
         reverted_at: None,
@@ -196,10 +254,16 @@ pub fn set_drag_full_windows(
         if let Some(entry) = log.entries.iter_mut().find(|e| e.id == entry_id) {
             entry.reverted = true;
             entry.reverted_at = Some(platform::now_iso());
-            entry.note = Some(format!("Échec d'écriture : {err}"));
+            entry.note = Some(platform::choose(
+                format!("Write failed: {err}"),
+                format!("Échec d'écriture : {err}"),
+            ));
         }
         let _ = save_rollback_log(&state, &log);
-        let mut result = OperationResult::failure("Échec DragFullWindows", err);
+        let mut result = OperationResult::failure(
+            &platform::tr("DragFullWindows failed", "Échec DragFullWindows"),
+            err,
+        );
         result.commands = commands;
         result.restore_point = rp;
         return Ok(result);
@@ -211,11 +275,20 @@ pub fn set_drag_full_windows(
         cmd
     });
 
+    let state_label = if enabled {
+        platform::tr("enabled", "activé")
+    } else {
+        platform::tr("disabled", "désactivé")
+    };
     let mut result = OperationResult::success(
-        "DragFullWindows mis à jour",
-        format!(
-            "Contenu des fenêtres pendant le déplacement : {} ({target}). L'état d'origine est sauvegardé.",
-            if enabled { "activé" } else { "désactivé" }
+        &platform::tr("DragFullWindows updated", "DragFullWindows mis à jour"),
+        platform::choose(
+            format!(
+                "Window contents while dragging: {state_label} ({target}). The original state is saved."
+            ),
+            format!(
+                "Contenu des fenêtres pendant le déplacement : {state_label} ({target}). L'état d'origine est sauvegardé."
+            ),
         ),
     );
     result.commands = commands;
@@ -243,18 +316,34 @@ pub fn apply_tweak(
 ) -> Result<OperationResult, String> {
     let tweak = match state.config.tweaks.tweaks.iter().find(|t| t.id == id) {
         Some(tweak) => tweak.clone(),
-        None => return Ok(OperationResult::failure("Tweak inconnu", format!("Aucun tweak déclaré avec l'identifiant « {id} »."))),
+        None => {
+            return Ok(OperationResult::failure(
+                &platform::tr("Unknown tweak", "Tweak inconnu"),
+                platform::choose(
+                    format!("No tweak declared with id \"{id}\"."),
+                    format!("Aucun tweak déclaré avec l'identifiant « {id} »."),
+                ),
+            ))
+        }
     };
+    let label = tweak_label(&tweak);
 
     let commands: Vec<String> = tweak.apply.iter().map(registry::format_change_command).collect();
 
     if dry_run {
         return Ok(OperationResult::dry_run(
-            &format!("Aperçu — {}", tweak.label),
-            format!(
-                "{} valeur(s) de registre seraient écrites (risque {}). L'état d'origine serait sauvegardé dans rollback-log.json avant écriture.",
-                tweak.apply.len(),
-                tweak.risk
+            &platform::choose(format!("Preview — {label}"), format!("Aperçu — {label}")),
+            platform::choose(
+                format!(
+                    "{} registry value(s) would be written (risk {}). The original state would be saved to rollback-log.json before writing.",
+                    tweak.apply.len(),
+                    tweak.risk
+                ),
+                format!(
+                    "{} valeur(s) de registre seraient écrites (risque {}). L'état d'origine serait sauvegardé dans rollback-log.json avant écriture.",
+                    tweak.apply.len(),
+                    tweak.risk
+                ),
             ),
             commands,
         ));
@@ -262,8 +351,11 @@ pub fn apply_tweak(
 
     if tweak_needs_admin(&tweak) && !platform::is_admin() {
         let mut result = OperationResult::failure(
-            "Droits administrateur requis",
-            format!("« {} » écrit dans HKLM. Relancez WinOps en administrateur.", tweak.label),
+            &platform::tr("Administrator rights required", "Droits administrateur requis"),
+            platform::choose(
+                format!("\"{label}\" writes to HKLM. Restart WinOps as administrator."),
+                format!("« {label} » écrit dans HKLM. Relancez WinOps en administrateur."),
+            ),
         );
         result.commands = commands;
         return Ok(result);
@@ -275,16 +367,29 @@ pub fn apply_tweak(
         .all(|change| registry::matches_change(change).unwrap_or(false));
     if already_applied {
         let mut result = OperationResult::success(
-            "Tweak déjà appliqué",
-            format!("Les valeurs de « {} » sont déjà présentes dans le registre. Aucune écriture effectuée.", tweak.label),
+            &platform::tr("Tweak already applied", "Tweak déjà appliqué"),
+            platform::choose(
+                format!(
+                    "The values for \"{label}\" are already present in the registry. Nothing was written."
+                ),
+                format!(
+                    "Les valeurs de « {label} » sont déjà présentes dans le registre. Aucune écriture effectuée."
+                ),
+            ),
         );
         result.commands = commands;
         return Ok(result);
     }
 
-    let rp = match check_restore_point(create_restore_point, &tweak.label) {
+    let rp = match check_restore_point(create_restore_point, &label) {
         Ok(rp) => rp,
-        Err(outcome) => return Ok(restore_point_failure(outcome, commands, "Le tweak")),
+        Err(outcome) => {
+            return Ok(restore_point_failure(
+                outcome,
+                commands,
+                &platform::tr("The tweak", "Le tweak"),
+            ))
+        }
     };
 
     // 1) Capture de l'état d'origine AVANT toute écriture.
@@ -306,13 +411,13 @@ pub fn apply_tweak(
         timestamp: platform::now_iso(),
         kind: "tweak".to_string(),
         target: tweak.id.clone(),
-        label: tweak.label.clone(),
+        label: label.clone(),
         risk: tweak.risk.clone(),
         reverted: false,
         reverted_at: None,
         reversible: true,
         changes: backups,
-        note: tweak.note.clone(),
+        note: tweak_note(&tweak),
     };
     let entry_id = entry.id.clone();
 
@@ -338,12 +443,22 @@ pub fn apply_tweak(
         if let Some(entry) = log.entries.iter_mut().find(|e| e.id == entry_id) {
             entry.reverted = true;
             entry.reverted_at = Some(platform::now_iso());
-            entry.note = Some(format!("Échec d'application : {err}. Valeurs précédentes restaurées."));
+            entry.note = Some(platform::choose(
+                format!("Apply failed: {err}. Previous values restored."),
+                format!("Échec d'application : {err}. Valeurs précédentes restaurées."),
+            ));
         }
         let _ = save_rollback_log(&state, &log);
         let mut result = OperationResult::failure(
-            "Échec d'application du tweak",
-            format!("« {} » n'a pas pu être appliqué : {err}. Les valeurs déjà modifiées ont été restaurées.", tweak.label),
+            &platform::tr("Tweak apply failed", "Échec d'application du tweak"),
+            platform::choose(
+                format!(
+                    "\"{label}\" could not be applied: {err}. Already-modified values were restored."
+                ),
+                format!(
+                    "« {label} » n'a pas pu être appliqué : {err}. Les valeurs déjà modifiées ont été restaurées."
+                ),
+            ),
         );
         result.commands = commands;
         result.restore_point = rp;
@@ -351,18 +466,23 @@ pub fn apply_tweak(
     }
 
     let mut result = OperationResult::success(
-        "Tweak appliqué",
-        format!(
-            "« {} » appliqué ({} valeur(s)). L'état d'origine est enregistré dans rollback-log.json.",
-            tweak.label,
-            tweak.apply.len()
+        &platform::tr("Tweak applied", "Tweak appliqué"),
+        platform::choose(
+            format!(
+                "\"{label}\" applied ({} value(s)). The original state is recorded in rollback-log.json.",
+                tweak.apply.len()
+            ),
+            format!(
+                "« {label} » appliqué ({} valeur(s)). L'état d'origine est enregistré dans rollback-log.json.",
+                tweak.apply.len()
+            ),
         ),
     );
     result.commands = commands;
     result.restore_point = rp;
     result.data = Some(serde_json::json!({ "entryId": entry_id, "tweakId": tweak.id }));
-    if let Some(note) = &tweak.note {
-        result.details.push(note.clone());
+    if let Some(note) = tweak_note(&tweak) {
+        result.details.push(note);
     }
     Ok(result)
 }
@@ -385,8 +505,11 @@ pub fn rollback(
             Some(index) => vec![index],
             None => {
                 return Ok(OperationResult::failure(
-                    "Entrée introuvable",
-                    "Cette entrée du journal de rollback n'existe plus.",
+                    &platform::tr("Entry not found", "Entrée introuvable"),
+                    platform::tr(
+                        "This rollback log entry no longer exists.",
+                        "Cette entrée du journal de rollback n'existe plus.",
+                    ),
                 ))
             }
         },
@@ -404,8 +527,11 @@ pub fn rollback(
 
     if pending.is_empty() {
         return Ok(OperationResult::success(
-            "Rien à restaurer",
-            "Toutes les modifications sélectionnées sont déjà restaurées.",
+            &platform::tr("Nothing to restore", "Rien à restaurer"),
+            platform::tr(
+                "All selected changes are already restored.",
+                "Toutes les modifications sélectionnées sont déjà restaurées.",
+            ),
         ));
     }
 
@@ -417,7 +543,10 @@ pub fn rollback(
     for index in &pending {
         let entry = &log.entries[*index];
         if !entry.reversible || entry.changes.is_empty() {
-            skipped.push(format!("{} : non réversible automatiquement", entry.label));
+            skipped.push(platform::choose(
+                format!("{}: not automatically reversible", entry.label),
+                format!("{} : non réversible automatiquement", entry.label),
+            ));
             continue;
         }
         reversible_count += 1;
@@ -431,15 +560,24 @@ pub fn rollback(
 
     if entry_id.is_some() && reversible_count == 0 {
         return Ok(OperationResult::failure(
-            "Rollback impossible",
-            "Cette modification (suppression Appx) n'est pas réversible automatiquement. Réinstallez l'application depuis le Microsoft Store, winget ou un package offline.",
+            &platform::tr("Rollback impossible", "Rollback impossible"),
+            platform::tr(
+                "This change (Appx removal) is not automatically reversible. Reinstall the application from the Microsoft Store, winget or an offline package.",
+                "Cette modification (suppression Appx) n'est pas réversible automatiquement. Réinstallez l'application depuis le Microsoft Store, winget ou un package offline.",
+            ),
         ));
     }
 
     if reversible_count == 0 {
         let mut result = OperationResult::success(
-            "Rien à restaurer automatiquement",
-            "Les modifications en attente (Appx) ne sont pas réversibles automatiquement.",
+            &platform::tr(
+                "Nothing to restore automatically",
+                "Rien à restaurer automatiquement",
+            ),
+            platform::tr(
+                "Pending changes (Appx) are not automatically reversible.",
+                "Les modifications en attente (Appx) ne sont pas réversibles automatiquement.",
+            ),
         );
         result.details = skipped;
         return Ok(result);
@@ -447,10 +585,16 @@ pub fn rollback(
 
     if dry_run {
         let mut result = OperationResult::dry_run(
-            "Aperçu — rollback",
-            format!(
-                "{reversible_count} modification(s) seraient restaurées vers leur état d'origine ({} valeur(s) de registre). Aucune écriture réelle en Dry-Run.",
-                commands.len()
+            &platform::tr("Preview — rollback", "Aperçu — rollback"),
+            platform::choose(
+                format!(
+                    "{reversible_count} change(s) would be restored to their original state ({} registry value(s)). No actual write in Dry-Run.",
+                    commands.len()
+                ),
+                format!(
+                    "{reversible_count} modification(s) seraient restaurées vers leur état d'origine ({} valeur(s) de registre). Aucune écriture réelle en Dry-Run.",
+                    commands.len()
+                ),
             ),
             commands,
         );
@@ -460,16 +604,28 @@ pub fn rollback(
 
     if requires_admin && !platform::is_admin() {
         let mut result = OperationResult::failure(
-            "Droits administrateur requis",
-            "La restauration touche des clés HKLM. Relancez WinOps en administrateur.",
+            &platform::tr("Administrator rights required", "Droits administrateur requis"),
+            platform::tr(
+                "Restoring touches HKLM keys. Restart WinOps as administrator.",
+                "La restauration touche des clés HKLM. Relancez WinOps en administrateur.",
+            ),
         );
         result.commands = commands;
         return Ok(result);
     }
 
-    let rp = match check_restore_point(create_restore_point, "Rollback de tweaks") {
+    let rp = match check_restore_point(
+        create_restore_point,
+        &platform::tr("Tweaks rollback", "Rollback de tweaks"),
+    ) {
         Ok(rp) => rp,
-        Err(outcome) => return Ok(restore_point_failure(outcome, commands, "Le rollback")),
+        Err(outcome) => {
+            return Ok(restore_point_failure(
+                outcome,
+                commands,
+                &platform::tr("The rollback", "Le rollback"),
+            ))
+        }
     };
 
     let mut restored_entries: Vec<String> = Vec::new();
@@ -485,8 +641,14 @@ pub fn rollback(
         for backup in &entry.changes {
             if let Err(err) = registry::restore_backup(backup) {
                 entry_failed = true;
-                failures.push(format!("{} — {} : {err}", entry.label, backup.name));
-                details.push(format!("Échec {} : {err}", backup.name));
+                failures.push(platform::choose(
+                    format!("{} — {}: {err}", entry.label, backup.name),
+                    format!("{} — {} : {err}", entry.label, backup.name),
+                ));
+                details.push(platform::choose(
+                    format!("Failed {}: {err}", backup.name),
+                    format!("Échec {} : {err}", backup.name),
+                ));
             }
         }
         if !entry_failed {
@@ -505,16 +667,32 @@ pub fn rollback(
     let ok = failures.is_empty();
     let mut result = if ok {
         OperationResult::success(
-            "Rollback terminé",
-            format!("{} modification(s) restaurée(s) vers leur état d'origine.", restored_entries.len()),
+            &platform::tr("Rollback complete", "Rollback terminé"),
+            platform::choose(
+                format!(
+                    "{} change(s) restored to their original state.",
+                    restored_entries.len()
+                ),
+                format!(
+                    "{} modification(s) restaurée(s) vers leur état d'origine.",
+                    restored_entries.len()
+                ),
+            ),
         )
     } else {
         let mut res = OperationResult::failure(
-            "Rollback partiel",
-            format!(
-                "{} modification(s) restaurée(s), {} erreur(s). Consultez les détails.",
-                restored_entries.len(),
-                failures.len()
+            &platform::tr("Partial rollback", "Rollback partiel"),
+            platform::choose(
+                format!(
+                    "{} change(s) restored, {} error(s). See details.",
+                    restored_entries.len(),
+                    failures.len()
+                ),
+                format!(
+                    "{} modification(s) restaurée(s), {} erreur(s). Consultez les détails.",
+                    restored_entries.len(),
+                    failures.len()
+                ),
             ),
         );
         res.details = details;
@@ -584,7 +762,13 @@ pub fn remove_appx(
         }
     }
     if families.is_empty() {
-        return Ok(OperationResult::failure("Aucun package", "Sélectionnez au moins un package de l'allowlist."));
+        return Ok(OperationResult::failure(
+            &platform::tr("No package", "Aucun package"),
+            platform::tr(
+                "Select at least one package from the allowlist.",
+                "Sélectionnez au moins un package de l'allowlist.",
+            ),
+        ));
     }
 
     let allowlist = &state.config.tweaks.appx_allowlist;
@@ -595,10 +779,16 @@ pub fn remove_appx(
         .collect();
     if !refused.is_empty() {
         return Ok(OperationResult::failure(
-            "Suppression refusée",
-            format!(
-                "Package(s) hors allowlist : {}. Aucune suppression n'a été effectuée.",
-                refused.join(", ")
+            &platform::tr("Removal refused", "Suppression refusée"),
+            platform::choose(
+                format!(
+                    "Package(s) not in allowlist: {}. No removal was performed.",
+                    refused.join(", ")
+                ),
+                format!(
+                    "Package(s) hors allowlist : {}. Aucune suppression n'a été effectuée.",
+                    refused.join(", ")
+                ),
             ),
         ));
     }
@@ -606,10 +796,16 @@ pub fn remove_appx(
     let commands = debloat_commands(&families);
     if dry_run {
         return Ok(OperationResult::dry_run(
-            "Aperçu — suppression Appx",
-            format!(
-                "{} package(s) de l'allowlist seraient retirés pour tous les comptes, ainsi que leur provisioning. Suppression non réversible automatiquement.",
-                families.len()
+            &platform::tr("Preview — Appx removal", "Aperçu — suppression Appx"),
+            platform::choose(
+                format!(
+                    "{} allowlisted package(s) would be removed for all accounts, along with their provisioning. Removal is not automatically reversible.",
+                    families.len()
+                ),
+                format!(
+                    "{} package(s) de l'allowlist seraient retirés pour tous les comptes, ainsi que leur provisioning. Suppression non réversible automatiquement.",
+                    families.len()
+                ),
             ),
             commands,
         ));
@@ -617,16 +813,28 @@ pub fn remove_appx(
 
     if !platform::is_admin() {
         let mut result = OperationResult::failure(
-            "Droits administrateur requis",
-            "La suppression Appx pour tous les comptes nécessite les droits administrateur.",
+            &platform::tr("Administrator rights required", "Droits administrateur requis"),
+            platform::tr(
+                "Appx removal for all accounts requires administrator rights.",
+                "La suppression Appx pour tous les comptes nécessite les droits administrateur.",
+            ),
         );
         result.commands = commands;
         return Ok(result);
     }
 
-    let rp = match check_restore_point(create_restore_point, "Debloat Appx") {
+    let rp = match check_restore_point(
+        create_restore_point,
+        &platform::tr("Appx debloat", "Debloat Appx"),
+    ) {
         Ok(rp) => rp,
-        Err(outcome) => return Ok(restore_point_failure(outcome, commands, "Le debloat Appx")),
+        Err(outcome) => {
+            return Ok(restore_point_failure(
+                outcome,
+                commands,
+                &platform::tr("The Appx debloat", "Le debloat Appx"),
+            ))
+        }
     };
 
     let script = state.scripts_dir.join("debloat.ps1");
@@ -644,7 +852,10 @@ pub fn remove_appx(
     let raw = match platform::run_powershell_script(&script, &args) {
         Ok(raw) => raw,
         Err(err) => {
-            let mut result = OperationResult::failure("Échec du debloat Appx", err);
+            let mut result = OperationResult::failure(
+                &platform::tr("Appx debloat failed", "Échec du debloat Appx"),
+                err,
+            );
             result.commands = commands;
             result.restore_point = rp;
             return Ok(result);
@@ -654,8 +865,11 @@ pub fn remove_appx(
         Ok(output) => output,
         Err(err) => {
             let mut result = OperationResult::failure(
-                "Réponse du debloat illisible",
-                format!("Le script debloat.ps1 a renvoyé une sortie invalide : {err}"),
+                &platform::tr("Unreadable debloat output", "Réponse du debloat illisible"),
+                platform::choose(
+                    format!("The debloat.ps1 script returned invalid output: {err}"),
+                    format!("Le script debloat.ps1 a renvoyé une sortie invalide : {err}"),
+                ),
             );
             result.commands = commands;
             result.restore_point = rp;
@@ -675,7 +889,10 @@ pub fn remove_appx(
     }
     for family in &families {
         if !unique_removed.contains(family) {
-            skipped_absent.push(format!("{family} : aucun package installé/provisionné correspondant"));
+            skipped_absent.push(platform::choose(
+                format!("{family}: no matching installed/provisioned package"),
+                format!("{family} : aucun package installé/provisionné correspondant"),
+            ));
         }
     }
 
@@ -684,7 +901,10 @@ pub fn remove_appx(
         for family in &unique_removed {
             let meta = allowlist.iter().find(|entry| entry.package_family == *family);
             let (label, risk) = match meta {
-                Some(entry) => (entry.label.clone(), entry.risk.clone()),
+                Some(entry) => (
+                    platform::loc(&entry.label, entry.label_fr.as_deref()),
+                    entry.risk.clone(),
+                ),
                 None => (family.clone(), "moderate".to_string()),
             };
             log.entries.push(RollbackEntry {
@@ -698,7 +918,10 @@ pub fn remove_appx(
                 reverted_at: None,
                 reversible: false,
                 changes: Vec::new(),
-                note: Some("Suppression Appx non réversible automatiquement. Réinstallation via Microsoft Store, winget ou package offline.".to_string()),
+                note: Some(platform::tr(
+                    "Appx removal is not automatically reversible. Reinstall from Microsoft Store, winget or an offline package.",
+                    "Suppression Appx non réversible automatiquement. Réinstallation via Microsoft Store, winget ou package offline.",
+                )),
             });
         }
         save_rollback_log(&state, &log)?;
@@ -707,17 +930,30 @@ pub fn remove_appx(
     let ok = output.ok && output.errors.is_empty();
     let mut result = if ok {
         let mut res = OperationResult::success(
-            "Debloat terminé",
+            &platform::tr("Debloat complete", "Debloat terminé"),
             if unique_removed.is_empty() {
-                format!(
-                    "Aucun package correspondant n'était installé ou provisionné ({} famille(s) vérifiée(s)).",
-                    families.len()
+                platform::choose(
+                    format!(
+                        "No matching package was installed or provisioned ({} family(ies) checked).",
+                        families.len()
+                    ),
+                    format!(
+                        "Aucun package correspondant n'était installé ou provisionné ({} famille(s) vérifiée(s)).",
+                        families.len()
+                    ),
                 )
             } else {
-                format!(
-                    "{} package(s) retiré(s) pour tous les comptes ({} famille(s) demandée(s)).",
-                    unique_removed.len(),
-                    families.len()
+                platform::choose(
+                    format!(
+                        "{} package(s) removed for all accounts ({} family(ies) requested).",
+                        unique_removed.len(),
+                        families.len()
+                    ),
+                    format!(
+                        "{} package(s) retiré(s) pour tous les comptes ({} famille(s) demandée(s)).",
+                        unique_removed.len(),
+                        families.len()
+                    ),
                 )
             },
         );
@@ -727,9 +963,12 @@ pub fn remove_appx(
         res
     } else {
         let mut res = OperationResult::failure(
-            "Debloat partiel",
+            &platform::tr("Partial debloat", "Debloat partiel"),
             if output.errors.is_empty() {
-                "Le script debloat.ps1 a signalé un échec.".to_string()
+                platform::tr(
+                    "The debloat.ps1 script reported a failure.",
+                    "Le script debloat.ps1 a signalé un échec.",
+                )
             } else {
                 output.errors.join(" · ")
             },
@@ -739,7 +978,10 @@ pub fn remove_appx(
         res
     };
     if output.dry_run {
-        result.message = "Le script a répondu en Dry-Run alors qu'une exécution réelle était demandée.".to_string();
+        result.message = platform::tr(
+            "The script replied in Dry-Run although an actual run was requested.",
+            "Le script a répondu en Dry-Run alors qu'une exécution réelle était demandée.",
+        );
         result.ok = false;
     }
     result.commands = commands;
@@ -754,35 +996,51 @@ pub fn remove_appx(
 
 struct ShortcutDef {
     id: &'static str,
-    label: &'static str,
+    label_en: &'static str,
+    label_fr: &'static str,
     target: &'static str,
 }
 
+fn shortcut_label(def: &ShortcutDef) -> String {
+    platform::loc(def.label_en, Some(def.label_fr))
+}
+
 const SHORTCUTS: &[ShortcutDef] = &[
-    ShortcutDef { id: "performance", label: "Performances visuelles", target: "SystemPropertiesPerformance.exe" },
-    ShortcutDef { id: "power", label: "Options d'alimentation", target: "powercfg.cpl" },
-    ShortcutDef { id: "network", label: "Connexions réseau", target: "ncpa.cpl" },
-    ShortcutDef { id: "sound", label: "Son", target: "mmsys.cpl" },
-    ShortcutDef { id: "diskmgmt", label: "Gestion des disques", target: "diskmgmt.msc" },
-    ShortcutDef { id: "appwiz", label: "Programmes et fonctionnalités", target: "appwiz.cpl" },
-    ShortcutDef { id: "services", label: "Services", target: "services.msc" },
-    ShortcutDef { id: "taskmgr", label: "Gestionnaire des tâches", target: "taskmgr.exe" },
-    ShortcutDef { id: "lusrmgr", label: "Utilisateurs et groupes locaux", target: "lusrmgr.msc" },
-    ShortcutDef { id: "netplwiz", label: "Comptes d'utilisateurs (netplwiz)", target: "netplwiz.exe" },
-    ShortcutDef { id: "regedit", label: "Éditeur de registre", target: "regedit.exe" },
-    ShortcutDef { id: "taskschd", label: "Planificateur de tâches", target: "taskschd.msc" },
+    ShortcutDef { id: "performance", label_en: "Visual effects", label_fr: "Performances visuelles", target: "SystemPropertiesPerformance.exe" },
+    ShortcutDef { id: "power", label_en: "Power options", label_fr: "Options d'alimentation", target: "powercfg.cpl" },
+    ShortcutDef { id: "network", label_en: "Network connections", label_fr: "Connexions réseau", target: "ncpa.cpl" },
+    ShortcutDef { id: "sound", label_en: "Sound", label_fr: "Son", target: "mmsys.cpl" },
+    ShortcutDef { id: "diskmgmt", label_en: "Disk management", label_fr: "Gestion des disques", target: "diskmgmt.msc" },
+    ShortcutDef { id: "appwiz", label_en: "Programs and features", label_fr: "Programmes et fonctionnalités", target: "appwiz.cpl" },
+    ShortcutDef { id: "services", label_en: "Services", label_fr: "Services", target: "services.msc" },
+    ShortcutDef { id: "taskmgr", label_en: "Task Manager", label_fr: "Gestionnaire des tâches", target: "taskmgr.exe" },
+    ShortcutDef { id: "lusrmgr", label_en: "Local users and groups", label_fr: "Utilisateurs et groupes locaux", target: "lusrmgr.msc" },
+    ShortcutDef { id: "netplwiz", label_en: "User accounts (netplwiz)", label_fr: "Comptes d'utilisateurs (netplwiz)", target: "netplwiz.exe" },
+    ShortcutDef { id: "regedit", label_en: "Registry Editor", label_fr: "Éditeur de registre", target: "regedit.exe" },
+    ShortcutDef { id: "taskschd", label_en: "Task Scheduler", label_fr: "Planificateur de tâches", target: "taskschd.msc" },
 ];
 
 #[tauri::command]
 pub fn launch_shortcut(id: String) -> Result<OperationResult, String> {
     let shortcut = match SHORTCUTS.iter().find(|item| item.id == id) {
         Some(shortcut) => shortcut,
-        None => return Ok(OperationResult::failure("Raccourci inconnu", format!("Identifiant de raccourci non reconnu : {id}"))),
+        None => {
+            return Ok(OperationResult::failure(
+                &platform::tr("Unknown shortcut", "Raccourci inconnu"),
+                platform::choose(
+                    format!("Unrecognized shortcut id: {id}"),
+                    format!("Identifiant de raccourci non reconnu : {id}"),
+                ),
+            ))
+        }
     };
     if !platform::is_windows() {
         return Ok(OperationResult::failure(
-            "Windows requis",
-            "Les applets Windows ne sont disponibles que sous Windows 10/11.",
+            &platform::tr("Windows required", "Windows requis"),
+            platform::tr(
+                "Windows applets are only available on Windows 10/11.",
+                "Les applets Windows ne sont disponibles que sous Windows 10/11.",
+            ),
         ));
     }
 
@@ -791,16 +1049,23 @@ pub fn launch_shortcut(id: String) -> Result<OperationResult, String> {
     platform::hide_window(&mut cmd);
     match cmd.spawn() {
         Ok(_) => {
+            let label = shortcut_label(shortcut);
             let mut result = OperationResult::success(
-                "Raccourci lancé",
-                format!("Ouverture de {} ({})…", shortcut.label, shortcut.target),
+                &platform::tr("Shortcut launched", "Raccourci lancé"),
+                platform::choose(
+                    format!("Opening {label} ({})…", shortcut.target),
+                    format!("Ouverture de {label} ({})…", shortcut.target),
+                ),
             );
             result.commands = vec![format!("cmd.exe /C start \"\" \"{}\"", shortcut.target)];
             Ok(result)
         }
         Err(err) => Ok(OperationResult::failure(
-            "Lancement impossible",
-            format!("Impossible d'ouvrir {} : {err}", shortcut.target),
+            &platform::tr("Could not launch", "Lancement impossible"),
+            platform::choose(
+                format!("Could not open {}: {err}", shortcut.target),
+                format!("Impossible d'ouvrir {} : {err}", shortcut.target),
+            ),
         )),
     }
 }

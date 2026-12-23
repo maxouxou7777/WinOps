@@ -83,12 +83,20 @@ fn load_backup(state: &AppState) -> Option<PolicyBackup> {
 }
 
 fn save_backup(state: &AppState, backup: &PolicyBackup) -> Result<(), String> {
-    std::fs::create_dir_all(&state.data_dir)
-        .map_err(|e| format!("Impossible de créer {} : {e}", state.data_dir.display()))?;
+    std::fs::create_dir_all(&state.data_dir).map_err(|e| {
+        platform::choose(
+            format!("Unable to create {}: {e}", state.data_dir.display()),
+            format!("Impossible de créer {} : {e}", state.data_dir.display()),
+        )
+    })?;
     let mut content = serde_json::to_string_pretty(backup).map_err(|e| e.to_string())?;
     content.push('\n');
-    std::fs::write(backup_path(state), content.as_bytes())
-        .map_err(|e| format!("Écriture de browser-policy-backup.json impossible : {e}"))
+    std::fs::write(backup_path(state), content.as_bytes()).map_err(|e| {
+        platform::choose(
+            format!("Could not write browser-policy-backup.json: {e}"),
+            format!("Écriture de browser-policy-backup.json impossible : {e}"),
+        )
+    })
 }
 
 fn programs_dirs() -> Vec<PathBuf> {
@@ -153,7 +161,10 @@ fn normalize_targets(targets: &[String]) -> Result<Vec<String>, String> {
             continue;
         }
         if !VALID_TARGETS.contains(&normalized.as_str()) {
-            return Err(format!("Cible navigateur inconnue : « {target} »."));
+            return Err(platform::choose(
+                format!("Unknown browser target: \"{target}\"."),
+                format!("Cible navigateur inconnue : « {target} »."),
+            ));
         }
         if !out.contains(&normalized) {
             out.push(normalized);
@@ -184,7 +195,12 @@ fn selected_extensions<'a>(
                     selected.push(extension);
                 }
             }
-            None => return Err(format!("Extension inconnue dans config/browsers.json : « {trimmed} ».")),
+            None => {
+                return Err(platform::choose(
+                    format!("Unknown extension in config/browsers.json: \"{trimmed}\"."),
+                    format!("Extension inconnue dans config/browsers.json : « {trimmed} »."),
+                ))
+            }
         }
     }
     Ok(selected)
@@ -323,9 +339,12 @@ pub fn build_preview(
         })
         .collect();
     summary.push(if target_labels.is_empty() {
-        "Aucune cible sélectionnée".to_string()
+        platform::tr("No target selected", "Aucune cible sélectionnée")
     } else {
-        format!("Cibles : {}", target_labels.join(", "))
+        platform::choose(
+            format!("Targets: {}", target_labels.join(", ")),
+            format!("Cibles : {}", target_labels.join(", ")),
+        )
     });
 
     if targets.iter().any(|t| t == "firefox") {
@@ -346,7 +365,12 @@ pub fn build_preview(
         let mut document = Map::new();
         let mut key_hints: Vec<String> = Vec::new();
         for target in &chromium_targets {
-            let (label, key) = chromium_target(*target).ok_or_else(|| format!("Cible Chromium inconnue : {target}"))?;
+            let (label, key) = chromium_target(*target).ok_or_else(|| {
+                platform::choose(
+                    format!("Unknown Chromium target: {target}"),
+                    format!("Cible Chromium inconnue : {target}"),
+                )
+            })?;
             let mut key_values = Map::new();
             for value in &values {
                 key_values.insert(value.name.to_string(), value.json_value.clone());
@@ -363,23 +387,24 @@ pub fn build_preview(
         }
         panes.push(PolicyPane {
             id: "chromium".to_string(),
-            label: "Chromium · registre".to_string(),
+            label: platform::tr("Chromium · registry", "Chromium · registre"),
             path_hint: key_hints.join("  ·  "),
             content: serde_json::to_string_pretty(&Value::Object(document)).unwrap_or_else(|_| "{}".to_string()),
         });
     }
 
     if !extensions.is_empty() {
-        summary.push(format!(
-            "Extensions : {}",
-            extensions.iter().map(|e| e.name.clone()).collect::<Vec<_>>().join(", ")
+        let names = extensions.iter().map(|e| e.name.clone()).collect::<Vec<_>>().join(", ");
+        summary.push(platform::choose(
+            format!("Extensions: {names}"),
+            format!("Extensions : {names}"),
         ));
     }
     if request.disable_telemetry {
-        summary.push("Télémétrie désactivée".to_string());
+        summary.push(platform::tr("Telemetry disabled", "Télémétrie désactivée"));
     }
     if request.disable_suggestions {
-        summary.push("Suggestions désactivées".to_string());
+        summary.push(platform::tr("Suggestions disabled", "Suggestions désactivées"));
     }
 
     Ok(BrowserPolicyPreview {
@@ -419,9 +444,15 @@ fn backup_restore_commands(backup: &PolicyBackup) -> Vec<String> {
     let mut commands = Vec::new();
     if let Some(firefox) = &backup.firefox {
         if firefox.existed {
-            commands.push(format!(
-                "Set-Content -Path {} -Encoding UTF8 -Value <contenu d'origine sauvegardé>",
-                platform::ps_quote(&firefox.path)
+            commands.push(platform::choose(
+                format!(
+                    "Set-Content -Path {} -Encoding UTF8 -Value <saved original content>",
+                    platform::ps_quote(&firefox.path)
+                ),
+                format!(
+                    "Set-Content -Path {} -Encoding UTF8 -Value <contenu d'origine sauvegardé>",
+                    platform::ps_quote(&firefox.path)
+                ),
             ));
         } else {
             commands.push(format!(
@@ -451,26 +482,41 @@ pub fn apply_browser_policies(
 
     if targets.is_empty() {
         return Ok(OperationResult::failure(
-            "Aucune cible",
-            "Sélectionnez au moins un navigateur cible avant d'appliquer les policies.",
+            &platform::tr("No target", "Aucune cible"),
+            platform::tr(
+                "Select at least one target browser before applying policies.",
+                "Sélectionnez au moins un navigateur cible avant d'appliquer les policies.",
+            ),
         ));
     }
 
     if dry_run {
         return Ok(OperationResult::dry_run(
-            "Aperçu — policies navigateurs",
-            "Les fichiers et clés de registre ci-dessous seraient écrits. Une sauvegarde de l'état existant serait créée avant toute écriture.",
+            &platform::tr("Preview — browser policies", "Aperçu — policies navigateurs"),
+            platform::tr(
+                "The files and registry keys below would be written. A backup of the existing state would be created before any write.",
+                "Les fichiers et clés de registre ci-dessous seraient écrits. Une sauvegarde de l'état existant serait créée avant toute écriture.",
+            ),
             preview.commands,
         ));
     }
 
     if !platform::is_windows() {
-        return Ok(OperationResult::failure("Windows requis", "Les policies navigateurs ne sont disponibles que sous Windows."));
+        return Ok(OperationResult::failure(
+            &platform::tr("Windows required", "Windows requis"),
+            platform::tr(
+                "Browser policies are only available on Windows.",
+                "Les policies navigateurs ne sont disponibles que sous Windows.",
+            ),
+        ));
     }
     if !platform::is_admin() {
         let mut result = OperationResult::failure(
-            "Droits administrateur requis",
-            "L'écriture dans Program Files et HKLM nécessite les droits administrateur. Relancez WinOps en administrateur.",
+            &platform::tr("Administrator rights required", "Droits administrateur requis"),
+            platform::tr(
+                "Writing to Program Files and HKLM requires administrator rights. Restart WinOps as administrator.",
+                "L'écriture dans Program Files et HKLM nécessite les droits administrateur. Relancez WinOps en administrateur.",
+            ),
         );
         result.commands = preview.commands;
         return Ok(result);
@@ -478,13 +524,22 @@ pub fn apply_browser_policies(
 
     let mut restore_point: Option<RestorePointOutcome> = None;
     if create_restore_point {
-        let outcome = platform::create_restore_point("Policies navigateurs");
+        let outcome = platform::create_restore_point(&platform::tr(
+            "Browser policies",
+            "Policies navigateurs",
+        ));
         if !outcome.created {
             let mut result = OperationResult::failure(
-                "Point de restauration impossible",
-                format!(
-                    "L'application des policies a été annulée : le point de restauration demandé n'a pas pu être créé. {}",
-                    outcome.message
+                &platform::tr("Restore point unavailable", "Point de restauration impossible"),
+                platform::choose(
+                    format!(
+                        "Applying the policies was cancelled: the requested restore point could not be created. {}",
+                        outcome.message
+                    ),
+                    format!(
+                        "L'application des policies a été annulée : le point de restauration demandé n'a pas pu être créé. {}",
+                        outcome.message
+                    ),
                 ),
             );
             result.commands = preview.commands;
@@ -518,8 +573,20 @@ pub fn apply_browser_policies(
                             Ok(bytes) => Some(String::from_utf8_lossy(&bytes).to_string()),
                             Err(err) => {
                                 let mut result = OperationResult::failure(
-                                    "Lecture de policies.json impossible",
-                                    format!("Impossible de sauvegarder {} : {err}. Aucune écriture effectuée.", path.display()),
+                                    &platform::tr(
+                                        "Could not read policies.json",
+                                        "Lecture de policies.json impossible",
+                                    ),
+                                    platform::choose(
+                                        format!(
+                                            "Could not back up {}: {err}. Nothing was written.",
+                                            path.display()
+                                        ),
+                                        format!(
+                                            "Impossible de sauvegarder {} : {err}. Aucune écriture effectuée.",
+                                            path.display()
+                                        ),
+                                    ),
                                 );
                                 result.commands = preview.commands;
                                 result.restore_point = restore_point;
@@ -544,7 +611,12 @@ pub fn apply_browser_policies(
     let chromium_targets: Vec<&String> = targets.iter().filter(|t| t.as_str() != "firefox").collect();
     let values = chromium_policy_values(&request, &extensions)?;
     for target in &chromium_targets {
-        let (_, key) = chromium_target(*target).ok_or_else(|| format!("Cible Chromium inconnue : {target}"))?;
+        let (_, key) = chromium_target(*target).ok_or_else(|| {
+            platform::choose(
+                format!("Unknown Chromium target: {target}"),
+                format!("Cible Chromium inconnue : {target}"),
+            )
+        })?;
         for value in &values {
             let already = backup
                 .registry
@@ -590,30 +662,52 @@ pub fn apply_browser_policies(
 
     if let Some(content) = firefox_content {
         if firefox_missing {
-            details.push("Firefox introuvable (Program Files / Program Files (x86)) : policies.json ignoré.".to_string());
+            details.push(platform::tr(
+                "Firefox not found (Program Files / Program Files (x86)): policies.json skipped.",
+                "Firefox introuvable (Program Files / Program Files (x86)) : policies.json ignoré.",
+            ));
         } else if let Some(path) = firefox_target {
             let write_result = (|| -> Result<(), String> {
                 if let Some(parent) = path.parent() {
-                    std::fs::create_dir_all(parent)
-                        .map_err(|e| format!("création de {} impossible : {e}", parent.display()))?;
+                    std::fs::create_dir_all(parent).map_err(|e| {
+                        platform::choose(
+                            format!("could not create {}: {e}", parent.display()),
+                            format!("création de {} impossible : {e}", parent.display()),
+                        )
+                    })?;
                 }
                 let mut payload = content;
                 payload.push('\n');
-                std::fs::write(&path, payload.as_bytes())
-                    .map_err(|e| format!("écriture de {} impossible : {e}", path.display()))
+                std::fs::write(&path, payload.as_bytes()).map_err(|e| {
+                    platform::choose(
+                        format!("could not write {}: {e}", path.display()),
+                        format!("écriture de {} impossible : {e}", path.display()),
+                    )
+                })
             })();
             match write_result {
                 Ok(()) => {
                     written += 1;
-                    details.push(format!("Firefox : policies.json écrit ({})", path.display()));
+                    details.push(platform::choose(
+                        format!("Firefox: policies.json written ({})", path.display()),
+                        format!("Firefox : policies.json écrit ({})", path.display()),
+                    ));
                 }
-                Err(err) => failures.push(format!("Firefox : {err}")),
+                Err(err) => failures.push(platform::choose(
+                    format!("Firefox: {err}"),
+                    format!("Firefox : {err}"),
+                )),
             }
         }
     }
 
     for target in &chromium_targets {
-        let (label, key) = chromium_target(*target).ok_or_else(|| format!("Cible Chromium inconnue : {target}"))?;
+        let (label, key) = chromium_target(*target).ok_or_else(|| {
+            platform::choose(
+                format!("Unknown Chromium target: {target}"),
+                format!("Cible Chromium inconnue : {target}"),
+            )
+        })?;
         let mut target_written = 0usize;
         for value in &values {
             match registry::write_raw("HKLM", key, value.name, Some(&value.raw)) {
@@ -622,11 +716,21 @@ pub fn apply_browser_policies(
                     written += 1;
                     registry_written += 1;
                 }
-                Err(err) => failures.push(format!("{label} · {} : {err}", value.name)),
+                Err(err) => failures.push(platform::choose(
+                    format!("{label} · {}: {err}", value.name),
+                    format!("{label} · {} : {err}", value.name),
+                )),
             }
         }
         if target_written > 0 {
-            details.push(format!("{label} : {target_written} valeur(s) écrite(s) dans HKLM\\{key}"));
+            details.push(platform::choose(
+                format!(
+                    "{label}: {target_written} value(s) written to HKLM\\{key}"
+                ),
+                format!(
+                    "{label} : {target_written} valeur(s) écrite(s) dans HKLM\\{key}"
+                ),
+            ));
         }
     }
 
@@ -635,8 +739,11 @@ pub fn apply_browser_policies(
             let _ = std::fs::remove_file(backup_path(&state));
         }
         let mut result = OperationResult::failure(
-            "Aucune policy appliquée",
-            "Aucune cible n'a pu être écrite (navigateur non installé ou aucune valeur à appliquer).",
+            &platform::tr("No policy applied", "Aucune policy appliquée"),
+            platform::tr(
+                "No target could be written (browser not installed or no value to apply).",
+                "Aucune cible n'a pu être écrite (navigateur non installé ou aucune valeur à appliquer).",
+            ),
         );
         result.commands = preview.commands;
         result.details = details;
@@ -647,16 +754,45 @@ pub fn apply_browser_policies(
     let ok = failures.is_empty();
     let mut result = if ok {
         OperationResult::success(
-            "Policies navigateurs appliquées",
-            format!(
-                "{written} écriture(s) effectuée(s){} · sauvegarde de l'état précédent disponible pour Revert.",
-                if registry_written > 0 { format!(" dont {registry_written} valeur(s) de registre") } else { String::new() }
+            &platform::tr(
+                "Browser policies applied",
+                "Policies navigateurs appliquées",
+            ),
+            platform::choose(
+                format!(
+                    "{written} write(s) performed{} · backup of the previous state available for Revert.",
+                    if registry_written > 0 {
+                        format!(" including {registry_written} registry value(s)")
+                    } else {
+                        String::new()
+                    }
+                ),
+                format!(
+                    "{written} écriture(s) effectuée(s){} · sauvegarde de l'état précédent disponible pour Revert.",
+                    if registry_written > 0 {
+                        format!(" dont {registry_written} valeur(s) de registre")
+                    } else {
+                        String::new()
+                    }
+                ),
             ),
         )
     } else {
         OperationResult::failure(
-            "Policies partiellement appliquées",
-            format!("{written} écriture(s) réussie(s), {} échec(s). La sauvegarde permet un Revert.", failures.len()),
+            &platform::tr(
+                "Browser policies partially applied",
+                "Policies partiellement appliquées",
+            ),
+            platform::choose(
+                format!(
+                    "{written} write(s) succeeded, {} failure(s). The backup allows a Revert.",
+                    failures.len()
+                ),
+                format!(
+                    "{written} écriture(s) réussie(s), {} échec(s). La sauvegarde permet un Revert.",
+                    failures.len()
+                ),
+            ),
         )
     };
     if let Some(outcome) = restore_point {
@@ -678,8 +814,11 @@ pub fn revert_browser_policies(
         Some(backup) if backup.has_content() => backup,
         _ => {
             return Ok(OperationResult::success(
-                "Aucune sauvegarde",
-                "Aucune policy navigateur sauvegardée : rien à restaurer.",
+                &platform::tr("No backup", "Aucune sauvegarde"),
+                platform::tr(
+                    "No saved browser policy: nothing to restore.",
+                    "Aucune policy navigateur sauvegardée : rien à restaurer.",
+                ),
             ))
         }
     };
@@ -687,22 +826,39 @@ pub fn revert_browser_policies(
     let commands = backup_restore_commands(&backup);
     if dry_run {
         return Ok(OperationResult::dry_run(
-            "Aperçu — revert policies",
-            format!(
-                "L'état sauvegardé le {} serait restauré ({} action(s)). Aucune écriture réelle en Dry-Run.",
-                backup.created_at, commands.len()
+            &platform::tr("Preview — policies revert", "Aperçu — revert policies"),
+            platform::choose(
+                format!(
+                    "The state saved on {} would be restored ({} action(s)). No actual write in Dry-Run.",
+                    backup.created_at,
+                    commands.len()
+                ),
+                format!(
+                    "L'état sauvegardé le {} serait restauré ({} action(s)). Aucune écriture réelle en Dry-Run.",
+                    backup.created_at,
+                    commands.len()
+                ),
             ),
             commands,
         ));
     }
 
     if !platform::is_windows() {
-        return Ok(OperationResult::failure("Windows requis", "Le registre et Program Files ne sont disponibles que sous Windows."));
+        return Ok(OperationResult::failure(
+            &platform::tr("Windows required", "Windows requis"),
+            platform::tr(
+                "The registry and Program Files are only available on Windows.",
+                "Le registre et Program Files ne sont disponibles que sous Windows.",
+            ),
+        ));
     }
     if !platform::is_admin() {
         let mut result = OperationResult::failure(
-            "Droits administrateur requis",
-            "La restauration des policies touche Program Files et/ou HKLM. Relancez WinOps en administrateur.",
+            &platform::tr("Administrator rights required", "Droits administrateur requis"),
+            platform::tr(
+                "Restoring policies touches Program Files and/or HKLM. Restart WinOps as administrator.",
+                "La restauration des policies touche Program Files et/ou HKLM. Relancez WinOps en administrateur.",
+            ),
         );
         result.commands = commands;
         return Ok(result);
@@ -710,11 +866,17 @@ pub fn revert_browser_policies(
 
     let mut restore_point: Option<RestorePointOutcome> = None;
     if create_restore_point {
-        let outcome = platform::create_restore_point("Revert policies navigateurs");
+        let outcome = platform::create_restore_point(&platform::tr(
+            "Browser policies revert",
+            "Revert policies navigateurs",
+        ));
         if !outcome.created {
             let mut result = OperationResult::failure(
-                "Point de restauration impossible",
-                format!("Le Revert a été annulé : {}", outcome.message),
+                &platform::tr("Restore point unavailable", "Point de restauration impossible"),
+                platform::choose(
+                    format!("The Revert was cancelled: {}", outcome.message),
+                    format!("Le Revert a été annulé : {}", outcome.message),
+                ),
             );
             result.commands = commands;
             result.restore_point = Some(outcome);
@@ -735,11 +897,21 @@ pub fn revert_browser_policies(
                     std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
                 }
                 std::fs::write(&path, firefox.original.clone().unwrap_or_default().as_bytes())
-                    .map_err(|e| format!("écriture de {} impossible : {e}", path.display()))
+                    .map_err(|e| {
+                        platform::choose(
+                            format!("could not write {}: {e}", path.display()),
+                            format!("écriture de {} impossible : {e}", path.display()),
+                        )
+                    })
             })();
             result
         } else if path.exists() {
-            std::fs::remove_file(&path).map_err(|e| format!("suppression de {} impossible : {e}", path.display()))
+            std::fs::remove_file(&path).map_err(|e| {
+                platform::choose(
+                    format!("could not delete {}: {e}", path.display()),
+                    format!("suppression de {} impossible : {e}", path.display()),
+                )
+            })
         } else {
             Ok(())
         };
@@ -747,9 +919,15 @@ pub fn revert_browser_policies(
             Ok(()) => {
                 restored += 1;
                 backup.firefox = None;
-                details.push(format!("Firefox : état d'origine restauré ({})", path.display()));
+                details.push(platform::choose(
+                    format!("Firefox: original state restored ({})", path.display()),
+                    format!("Firefox : état d'origine restauré ({})", path.display()),
+                ));
             }
-            Err(err) => failures.push(format!("Firefox : {err}")),
+            Err(err) => failures.push(platform::choose(
+                format!("Firefox: {err}"),
+                format!("Firefox : {err}"),
+            )),
         }
     }
 
@@ -774,10 +952,16 @@ pub fn revert_browser_policies(
         match restore {
             Ok(()) => {
                 restored += 1;
-                details.push(format!("HKLM\\{}\\{} restauré", entry.key, entry.name));
+                details.push(platform::choose(
+                    format!("HKLM\\{}\\{} restored", entry.key, entry.name),
+                    format!("HKLM\\{}\\{} restauré", entry.key, entry.name),
+                ));
             }
             Err(err) => {
-                failures.push(format!("HKLM\\{}\\{} : {err}", entry.key, entry.name));
+                failures.push(platform::choose(
+                    format!("HKLM\\{}\\{}: {err}", entry.key, entry.name),
+                    format!("HKLM\\{}\\{} : {err}", entry.key, entry.name),
+                ));
                 remaining_registry.push(entry.clone());
             }
         }
@@ -793,13 +977,25 @@ pub fn revert_browser_policies(
     let ok = failures.is_empty();
     let mut result = if ok {
         OperationResult::success(
-            "Policies navigateurs restaurées",
-            format!("{restored} élément(s) restauré(s) vers l'état d'origine."),
+            &platform::tr("Browser policies restored", "Policies navigateurs restaurées"),
+            platform::choose(
+                format!("{restored} item(s) restored to their original state."),
+                format!("{restored} élément(s) restauré(s) vers l'état d'origine."),
+            ),
         )
     } else {
         OperationResult::failure(
-            "Revert partiel",
-            format!("{restored} élément(s) restauré(s), {} échec(s). La sauvegarde restante est conservée.", failures.len()),
+            &platform::tr("Partial revert", "Revert partiel"),
+            platform::choose(
+                format!(
+                    "{restored} item(s) restored, {} failure(s). The remaining backup is kept.",
+                    failures.len()
+                ),
+                format!(
+                    "{restored} élément(s) restauré(s), {} échec(s). La sauvegarde restante est conservée.",
+                    failures.len()
+                ),
+            ),
         )
     };
     result.commands = commands;

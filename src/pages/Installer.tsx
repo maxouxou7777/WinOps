@@ -12,6 +12,7 @@ import {
 } from "../components/ui";
 import { api } from "../lib/api";
 import { cn, errorMessage, formatLogTime, wingetInstallCommand } from "../lib/format";
+import { loc } from "../lib/i18n";
 import type { CatalogApp, Profile, WingetLogEvent } from "../lib/types";
 import { useApp } from "../state/app-context";
 
@@ -28,6 +29,123 @@ interface LogLine {
 const SELECTION_KEY = "winops.installer.selection.v1";
 const PROFILE_KEY = "winops.installer.profile.v1";
 
+const COPY = {
+  en: {
+    exportFailedTitle: "Export failed",
+    defaultExportName: "custom-selection",
+    dryRunLogHeader: "Dry-Run preview — nothing is actually installed",
+    dryRunFailedTitle: "Preview failed",
+    installConfirmTitle: (count: number) => `Install ${count} application${count > 1 ? "s" : ""} with winget`,
+    installConfirmDescription:
+      "winget will run the installations silently, one at a time. The console shows output in real time; a failure does not stop the following packages.",
+    installConfirmLabel: "Start installation",
+    installLogHeader: (count: number) => `Installing ${count} application${count > 1 ? "s" : ""} via winget`,
+    installInterruptedTitle: "Installation interrupted",
+    statusRunning: "Running",
+    statusDone: "Done",
+    statusFailed: "Failed",
+    statusReady: "Ready",
+    pageTitle: "Install applications",
+    pageSubtitle: "Declarative winget catalog, ready-to-use JSON profiles, and real-time installation output.",
+    exportButton: "Export JSON",
+    searchPlaceholder: "Search for an application, publisher, winget ID…",
+    searchAria: "Search the catalog",
+    clearSearchAria: "Clear search",
+    categoryAll: "All",
+    toggleAllAria: (allSelected: boolean) =>
+      allSelected ? "Deselect displayed applications" : "Select displayed applications",
+    toggleAllTitle: (allSelected: boolean) =>
+      allSelected ? "Deselect all (displayed results)" : "Select all (displayed results)",
+    colApplication: "Application",
+    colPublisher: "Publisher",
+    colWingetId: "Winget ID",
+    colCategory: "Category",
+    emptyTitle: "No applications match",
+    emptyDescription: "Change the search or choose another category.",
+    resetFilters: "Reset filters",
+    toggleAppAria: (selected: boolean, name: string) => `${selected ? "Deselect" : "Select"} ${name}`,
+    recommendedTitle: "Recommended by WinOps",
+    recommendedAria: "Recommended",
+    consoleTitle: "winget console",
+    clearConsole: "Clear",
+    consoleHint:
+      "The actual output will appear here, package by package. Enable Dry-Run to preview without executing.",
+    profilesTitle: "Profiles",
+    profilesMeta: (count: number) => `${count} preset${count === 1 ? "" : "s"}`,
+    appCount: (count: number) => `${count} app${count === 1 ? "" : "s"}`,
+    reloadProfile: "Reload",
+    loadProfile: "Load",
+    selectionTitle: "Selection",
+    clearSelection: "Clear",
+    emptySelectionLine1: "No application selected.",
+    emptySelectionLine2: "Check rows or load a profile.",
+    removeAppAria: (name: string) => `Remove ${name}`,
+    installing: "Installation in progress…",
+    previewDryRun: "Dry-Run preview",
+    installSelected: "Install selected",
+    dryRunNote: "Dry-Run mode: the exact winget commands will be displayed; nothing will be installed.",
+    installNote:
+      "Silent installation, one application at a time. Package and source agreements are accepted automatically.",
+  },
+  fr: {
+    exportFailedTitle: "Export impossible",
+    defaultExportName: "selection-personnalisee",
+    dryRunLogHeader: "Aperçu Dry-Run — aucune installation réelle",
+    dryRunFailedTitle: "Aperçu impossible",
+    installConfirmTitle: (count: number) => `Installer ${count} application${count > 1 ? "s" : ""} avec winget`,
+    installConfirmDescription:
+      "winget exécutera les installations silencieusement, une par une. La console affiche la sortie en temps réel ; un échec n'interrompt pas les packages suivants.",
+    installConfirmLabel: "Lancer l'installation",
+    installLogHeader: (count: number) => `Installation de ${count} application(s) via winget`,
+    installInterruptedTitle: "Installation interrompue",
+    statusRunning: "En cours",
+    statusDone: "Terminé",
+    statusFailed: "Échec",
+    statusReady: "Prêt",
+    pageTitle: "Installer des applications",
+    pageSubtitle: "Catalogue winget déclaratif, profils JSON prêts à l'emploi et sortie d'installation en temps réel.",
+    exportButton: "Exporter JSON",
+    searchPlaceholder: "Rechercher une application, un éditeur, un ID winget…",
+    searchAria: "Rechercher dans le catalogue",
+    clearSearchAria: "Effacer la recherche",
+    categoryAll: "Tous",
+    toggleAllAria: (allSelected: boolean) =>
+      allSelected ? "Désélectionner les applications affichées" : "Sélectionner les applications affichées",
+    toggleAllTitle: (allSelected: boolean) =>
+      allSelected ? "Tout désélectionner (résultats affichés)" : "Tout sélectionner (résultats affichés)",
+    colApplication: "Application",
+    colPublisher: "Éditeur",
+    colWingetId: "ID winget",
+    colCategory: "Catégorie",
+    emptyTitle: "Aucune application ne correspond",
+    emptyDescription: "Modifiez la recherche ou choisissez une autre catégorie.",
+    resetFilters: "Réinitialiser les filtres",
+    toggleAppAria: (selected: boolean, name: string) => `${selected ? "Désélectionner" : "Sélectionner"} ${name}`,
+    recommendedTitle: "Recommandé par WinOps",
+    recommendedAria: "Recommandé",
+    consoleTitle: "Console winget",
+    clearConsole: "Effacer",
+    consoleHint:
+      "La sortie réelle s'affichera ici, package par package. Activez Dry-Run pour prévisualiser sans exécuter.",
+    profilesTitle: "Profils",
+    profilesMeta: (count: number) => `${count} préréglages`,
+    appCount: (count: number) => `${count} apps`,
+    reloadProfile: "Recharger",
+    loadProfile: "Charger",
+    selectionTitle: "Sélection",
+    clearSelection: "Vider",
+    emptySelectionLine1: "Aucune application sélectionnée.",
+    emptySelectionLine2: "Cochez des lignes ou chargez un profil.",
+    removeAppAria: (name: string) => `Retirer ${name}`,
+    installing: "Installation en cours…",
+    previewDryRun: "Aperçu Dry-Run",
+    installSelected: "Installer la sélection",
+    dryRunNote: "Mode Dry-Run : les commandes winget exactes seront affichées, rien ne sera installé.",
+    installNote:
+      "Installation silencieuse, une application à la fois. Accords de paquets et de sources acceptés automatiquement.",
+  },
+} as const;
+
 function loadSessionSelection(): Set<string> {
   try {
     const raw = window.sessionStorage.getItem(SELECTION_KEY);
@@ -35,7 +153,7 @@ function loadSessionSelection(): Set<string> {
     const parsed: unknown = JSON.parse(raw);
     if (Array.isArray(parsed)) return new Set(parsed.filter((item): item is string => typeof item === "string"));
   } catch {
-    // sessionStorage indisponible : sélection vide.
+    // sessionStorage unavailable: empty selection.
   }
   return new Set();
 }
@@ -54,7 +172,8 @@ function StreamPrefix({ stream }: { stream: LogStream }) {
 }
 
 export function InstallerPage() {
-  const { config, dryRun, confirm, showResult, pushToast } = useApp();
+  const { config, dryRun, confirm, showResult, pushToast, language } = useApp();
+  const c = COPY[language];
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [selected, setSelected] = useState<Set<string>>(() => loadSessionSelection());
@@ -70,14 +189,23 @@ export function InstallerPage() {
   const profiles = config?.profiles ?? [];
 
   const appById = useMemo(() => new Map(apps.map((app) => [app.id, app])), [apps]);
-  const categoryLabel = useMemo(() => new Map(categories.map((item) => [item.id, item.label])), [categories]);
+  const localizedCategories = useMemo(
+    () => categories.map((item) => ({ id: item.id, label: loc(item.label, item.labelFr, language) })),
+    [categories, language],
+  );
+  const categoryLabel = useMemo(
+    () => new Map(localizedCategories.map((item) => [item.id, item.label])),
+    [localizedCategories],
+  );
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return apps.filter((app) => {
       if (category !== "all" && app.category !== category) return false;
       if (!query) return true;
-      const haystack = [app.name, app.publisher, app.id, app.description, ...app.tags].join(" ").toLowerCase();
+      const haystack = [app.name, app.publisher, app.id, app.description, app.descriptionFr ?? "", ...app.tags]
+        .join(" ")
+        .toLowerCase();
       return haystack.includes(query);
     });
   }, [apps, category, search]);
@@ -90,7 +218,7 @@ export function InstallerPage() {
       if (activeProfile) window.sessionStorage.setItem(PROFILE_KEY, activeProfile);
       else window.sessionStorage.removeItem(PROFILE_KEY);
     } catch {
-      // sessionStorage indisponible : la sélection reste en mémoire.
+      // sessionStorage unavailable: selection stays in memory.
     }
   }, [selected, activeProfile]);
 
@@ -166,14 +294,14 @@ export function InstallerPage() {
   const handleExport = async () => {
     if (orderedSelected.length === 0) return;
     try {
-      const operation = await api.exportSelection(activeProfile ?? "selection-personnalisee", orderedSelected);
+      const operation = await api.exportSelection(activeProfile ?? c.defaultExportName, orderedSelected);
       if (operation.ok) {
         pushToast({ tone: "success", title: operation.title, message: operation.message, path: operation.path ?? undefined });
       } else {
         showResult(operation);
       }
     } catch (error) {
-      pushToast({ tone: "error", title: "Export impossible", message: errorMessage(error) });
+      pushToast({ tone: "error", title: c.exportFailedTitle, message: errorMessage(error) });
     }
   };
 
@@ -187,29 +315,28 @@ export function InstallerPage() {
         try {
           const preview = await api.runWinget(packages, true, false, () => undefined);
           if (preview.ok) {
-            appendLog("preview", "Aperçu Dry-Run — aucune installation réelle");
+            appendLog("preview", c.dryRunLogHeader);
             commands.forEach((command) => appendLog("preview", `$ ${command}`));
           }
           showResult(preview);
         } catch (error) {
-          pushToast({ tone: "error", title: "Aperçu impossible", message: errorMessage(error) });
+          pushToast({ tone: "error", title: c.dryRunFailedTitle, message: errorMessage(error) });
         }
       })();
       return;
     }
 
     confirm({
-      title: `Installer ${packages.length} application${packages.length > 1 ? "s" : ""} avec winget`,
-      description:
-        "winget exécutera les installations silencieusement, une par une. La console affiche la sortie en temps réel ; un échec n'interrompt pas les packages suivants.",
+      title: c.installConfirmTitle(packages.length),
+      description: c.installConfirmDescription,
       commands,
-      confirmLabel: "Lancer l'installation",
+      confirmLabel: c.installConfirmLabel,
       allowRestorePoint: true,
       onConfirm: async ({ createRestorePoint }) => {
         setLogs([]);
         setRunStatus("running");
         setRunning(true);
-        appendLog("header", `Installation de ${packages.length} application(s) via winget`);
+        appendLog("header", c.installLogHeader(packages.length));
         try {
           const onLog = (event: WingetLogEvent) => appendLog(event.stream, event.line);
           const operation = await api.runWinget(packages, false, createRestorePoint, onLog);
@@ -227,7 +354,7 @@ export function InstallerPage() {
           const message = errorMessage(error);
           setRunStatus("error");
           appendLog("stderr", message);
-          pushToast({ tone: "error", title: "Installation interrompue", message });
+          pushToast({ tone: "error", title: c.installInterruptedTitle, message });
         } finally {
           setRunning(false);
         }
@@ -239,20 +366,20 @@ export function InstallerPage() {
     if (running || runStatus === "running") {
       return (
         <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#93C5FD]">
-          <Spinner size={11} /> En cours
+          <Spinner size={11} /> {c.statusRunning}
         </span>
       );
     }
-    if (runStatus === "success") return <Badge tone="success" dot>Terminé</Badge>;
-    if (runStatus === "error") return <Badge tone="danger" dot>Échec</Badge>;
-    return <Badge tone="neutral" dot>Prêt</Badge>;
+    if (runStatus === "success") return <Badge tone="success" dot>{c.statusDone}</Badge>;
+    if (runStatus === "error") return <Badge tone="danger" dot>{c.statusFailed}</Badge>;
+    return <Badge tone="neutral" dot>{c.statusReady}</Badge>;
   })();
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden px-6 py-5">
       <PageHeader
-        title="Installer des applications"
-        subtitle="Catalogue winget déclaratif, profils JSON prêts à l'emploi et sortie d'installation en temps réel."
+        title={c.pageTitle}
+        subtitle={c.pageSubtitle}
         actions={
           <Button
             variant="secondary"
@@ -261,13 +388,13 @@ export function InstallerPage() {
             onClick={() => void handleExport()}
             disabled={orderedSelected.length === 0 || running}
           >
-            Exporter JSON
+            {c.exportButton}
           </Button>
         }
       />
 
       <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-        {/* Catalogue + console */}
+        {/* Catalog + console */}
         <div className="col-span-8 flex min-h-0 min-w-0 flex-col gap-3">
           <Panel className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div className="shrink-0 space-y-2.5 border-b border-border px-3 py-2.5">
@@ -278,14 +405,14 @@ export function InstallerPage() {
                     type="text"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Rechercher une application, un éditeur, un ID winget…"
-                    aria-label="Rechercher dans le catalogue"
+                    placeholder={c.searchPlaceholder}
+                    aria-label={c.searchAria}
                     className="h-8 w-full rounded border border-border bg-inset pl-8 pr-8 text-[13px] text-text placeholder:text-faint transition-colors hover:border-border-strong focus:border-accent/70 focus:outline-none focus:ring-1 focus:ring-accent/25"
                   />
                   {search && (
                     <button
                       type="button"
-                      aria-label="Effacer la recherche"
+                      aria-label={c.clearSearchAria}
                       onClick={() => setSearch("")}
                       className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-faint hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                     >
@@ -299,7 +426,7 @@ export function InstallerPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-1">
-                {[{ id: "all", label: "Tous" }, ...categories].map((item) => {
+                {[{ id: "all", label: c.categoryAll }, ...localizedCategories].map((item) => {
                   const active = category === item.id;
                   return (
                     <button
@@ -328,24 +455,24 @@ export function InstallerPage() {
                 type="button"
                 onClick={toggleAllFiltered}
                 disabled={filtered.length === 0 || running}
-                aria-label={allFilteredSelected ? "Désélectionner les applications affichées" : "Sélectionner les applications affichées"}
-                title={allFilteredSelected ? "Tout désélectionner (résultats affichés)" : "Tout sélectionner (résultats affichés)"}
+                aria-label={c.toggleAllAria(allFilteredSelected)}
+                title={c.toggleAllTitle(allFilteredSelected)}
                 className="inline-flex h-4 w-4 items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-inset disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <CheckboxIndicator checked={allFilteredSelected} indeterminate={someFilteredSelected} />
               </button>
-              <span>Application</span>
-              <span>Éditeur</span>
-              <span>ID winget</span>
-              <span>Catégorie</span>
+              <span>{c.colApplication}</span>
+              <span>{c.colPublisher}</span>
+              <span>{c.colWingetId}</span>
+              <span>{c.colCategory}</span>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
               {filtered.length === 0 ? (
                 <EmptyState
                   icon={Search}
-                  title="Aucune application ne correspond"
-                  description="Modifiez la recherche ou choisissez une autre catégorie."
+                  title={c.emptyTitle}
+                  description={c.emptyDescription}
                   action={
                     <Button
                       size="sm"
@@ -355,7 +482,7 @@ export function InstallerPage() {
                         setCategory("all");
                       }}
                     >
-                      Réinitialiser les filtres
+                      {c.resetFilters}
                     </Button>
                   }
                 />
@@ -367,7 +494,7 @@ export function InstallerPage() {
                       key={app.id}
                       role="checkbox"
                       aria-checked={isSelected}
-                      aria-label={`${isSelected ? "Désélectionner" : "Sélectionner"} ${app.name}`}
+                      aria-label={c.toggleAppAria(isSelected, app.name)}
                       tabIndex={running ? -1 : 0}
                       onClick={() => toggleApp(app)}
                       onKeyDown={(event) => {
@@ -390,13 +517,15 @@ export function InstallerPage() {
                           {app.recommended && (
                             <span
                               className="h-1.5 w-1.5 shrink-0 rounded-full bg-success"
-                              title="Recommandé par WinOps"
-                              aria-label="Recommandé"
+                              title={c.recommendedTitle}
+                              aria-label={c.recommendedAria}
                             />
                           )}
                           <span className="truncate text-[13px] font-medium leading-5 text-text">{app.name}</span>
                         </span>
-                        <span className="mt-0.5 block truncate text-[11px] leading-4 text-muted">{app.description}</span>
+                        <span className="mt-0.5 block truncate text-[11px] leading-4 text-muted">
+                          {loc(app.description, app.descriptionFr, language)}
+                        </span>
                       </span>
                       <span className="truncate text-xs text-muted">{app.publisher}</span>
                       <span className="selectable truncate font-mono text-[11px] text-[#A7B0BE]" title={app.id}>
@@ -414,7 +543,7 @@ export function InstallerPage() {
             <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-b border-border bg-inset px-3">
               <div className="flex items-center gap-2">
                 <Terminal size={13} className="text-muted" strokeWidth={1.75} />
-                <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted">Console winget</span>
+                <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted">{c.consoleTitle}</span>
                 {statusBadge}
               </div>
               <button
@@ -427,7 +556,7 @@ export function InstallerPage() {
                 className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-[11px] text-muted transition-colors hover:bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Trash2 size={12} strokeWidth={1.75} />
-                Effacer
+                {c.clearConsole}
               </button>
             </div>
             <div className="selectable min-h-0 flex-1 overflow-y-auto bg-console px-3 py-2.5 font-mono text-[11.5px] leading-[18px]">
@@ -437,10 +566,7 @@ export function InstallerPage() {
                     <span className="text-muted">$</span> winget install --id &lt;Package.Id&gt; --exact --silent
                     --accept-package-agreements --accept-source-agreements
                   </div>
-                  <div className="mt-1.5 text-faint">
-                    La sortie réelle s'affichera ici, package par package. Activez Dry-Run pour prévisualiser sans
-                    exécuter.
-                  </div>
+                  <div className="mt-1.5 text-faint">{c.consoleHint}</div>
                 </div>
               ) : (
                 logs.map((line) => (
@@ -471,10 +597,10 @@ export function InstallerPage() {
           </Panel>
         </div>
 
-        {/* Profils + sélection */}
+        {/* Profiles + selection */}
         <div className="col-span-4 flex min-h-0 min-w-0 flex-col gap-3">
           <Panel className="shrink-0">
-            <PanelHeader icon={Layers} title="Profils" meta={`${profiles.length} préréglages`} />
+            <PanelHeader icon={Layers} title={c.profilesTitle} meta={c.profilesMeta(profiles.length)} />
             <div className="space-y-2 p-3">
               {profiles.map((profile) => {
                 const active = activeProfile === profile.id;
@@ -487,12 +613,16 @@ export function InstallerPage() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[13px] font-medium text-text">{profile.name}</span>
+                      <span className="truncate text-[13px] font-medium text-text">
+                        {loc(profile.name, profile.nameFr, language)}
+                      </span>
                       <Badge tone={active ? "accent" : "neutral"} mono>
-                        {profile.apps.length} apps
+                        {c.appCount(profile.apps.length)}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-[11.5px] leading-[17px] text-muted">{profile.description}</p>
+                    <p className="mt-1 text-[11.5px] leading-[17px] text-muted">
+                      {loc(profile.description, profile.descriptionFr, language)}
+                    </p>
                     <div className="mt-2.5 flex items-center justify-between gap-2">
                       <span className="truncate font-mono text-[10.5px] text-faint">config/profiles/{profile.id}.json</span>
                       <Button
@@ -501,7 +631,7 @@ export function InstallerPage() {
                         onClick={() => loadProfile(profile)}
                         disabled={running}
                       >
-                        {active ? "Recharger" : "Charger"}
+                        {active ? c.reloadProfile : c.loadProfile}
                       </Button>
                     </div>
                   </div>
@@ -513,7 +643,7 @@ export function InstallerPage() {
           <Panel className="flex min-h-[210px] flex-1 flex-col overflow-hidden">
             <PanelHeader
               icon={Package}
-              title="Sélection"
+              title={c.selectionTitle}
               meta={<span className="font-mono">{orderedSelected.length}</span>}
               actions={
                 <button
@@ -522,16 +652,16 @@ export function InstallerPage() {
                   disabled={orderedSelected.length === 0 || running}
                   className="rounded-sm px-1.5 py-1 text-[11px] text-muted transition-colors hover:bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Vider
+                  {c.clearSelection}
                 </button>
               }
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
               {orderedSelected.length === 0 ? (
                 <div className="rounded border border-dashed border-border px-3 py-5 text-center text-xs leading-relaxed text-muted">
-                  Aucune application sélectionnée.
+                  {c.emptySelectionLine1}
                   <br />
-                  Cochez des lignes ou chargez un profil.
+                  {c.emptySelectionLine2}
                 </div>
               ) : (
                 <div className="space-y-0.5">
@@ -550,7 +680,7 @@ export function InstallerPage() {
                           type="button"
                           onClick={() => removeApp(id)}
                           disabled={running}
-                          aria-label={`Retirer ${app?.name ?? id}`}
+                          aria-label={c.removeAppAria(app?.name ?? id)}
                           className="rounded-sm p-1 text-faint opacity-0 transition-opacity hover:bg-inset hover:text-text focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent group-hover:opacity-100 disabled:hidden"
                         >
                           <X size={12} />
@@ -570,13 +700,9 @@ export function InstallerPage() {
                 disabled={orderedSelected.length === 0 || running}
                 loading={running}
               >
-                {running ? "Installation en cours…" : dryRun ? "Aperçu Dry-Run" : "Installer la sélection"}
+                {running ? c.installing : dryRun ? c.previewDryRun : c.installSelected}
               </Button>
-              <p className="text-[11px] leading-relaxed text-muted">
-                {dryRun
-                  ? "Mode Dry-Run : les commandes winget exactes seront affichées, rien ne sera installé."
-                  : "Installation silencieuse, une application à la fois. Accords de paquets et de sources acceptés automatiquement."}
-              </p>
+              <p className="text-[11px] leading-relaxed text-muted">{dryRun ? c.dryRunNote : c.installNote}</p>
             </div>
           </Panel>
         </div>

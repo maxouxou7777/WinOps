@@ -55,8 +55,11 @@ pub fn run_winget(
     }
     if selected.is_empty() {
         return Ok(OperationResult::failure(
-            "Aucune application",
-            "Sélectionnez au moins une application dans le catalogue ou chargez un profil.",
+            &platform::tr("No application", "Aucune application"),
+            platform::tr(
+                "Select at least one application from the catalog or load a profile.",
+                "Sélectionnez au moins une application dans le catalogue ou chargez un profil.",
+            ),
         ));
     }
     let unknown: Vec<String> = selected
@@ -66,8 +69,11 @@ pub fn run_winget(
         .collect();
     if !unknown.is_empty() {
         return Ok(OperationResult::failure(
-            "Applications hors catalogue",
-            format!("Identifiant(s) winget inconnu(s) : {}", unknown.join(", ")),
+            &platform::tr("Applications not in catalog", "Applications hors catalogue"),
+            platform::choose(
+                format!("Unknown winget id(s): {}", unknown.join(", ")),
+                format!("Identifiant(s) winget inconnu(s) : {}", unknown.join(", ")),
+            ),
         ));
     }
 
@@ -75,10 +81,16 @@ pub fn run_winget(
 
     if dry_run {
         return Ok(OperationResult::dry_run(
-            "Aperçu — installation winget",
-            format!(
-                "{} application(s) seraient installées silencieusement, une par une. Aucune commande winget n'est exécutée en Dry-Run.",
-                selected.len()
+            &platform::tr("Preview — winget install", "Aperçu — installation winget"),
+            platform::choose(
+                format!(
+                    "{} application(s) would be installed silently, one by one. No winget command is executed in Dry-Run.",
+                    selected.len()
+                ),
+                format!(
+                    "{} application(s) seraient installées silencieusement, une par une. Aucune commande winget n'est exécutée en Dry-Run.",
+                    selected.len()
+                ),
             ),
             commands,
         ));
@@ -86,20 +98,32 @@ pub fn run_winget(
 
     if !platform::is_windows() {
         return Ok(OperationResult::failure(
-            "Windows requis",
-            "winget n'est disponible que sous Windows 10/11.",
+            &platform::tr("Windows required", "Windows requis"),
+            platform::tr(
+                "winget is only available on Windows 10/11.",
+                "winget n'est disponible que sous Windows 10/11.",
+            ),
         ));
     }
 
     let mut restore_point: Option<RestorePointOutcome> = None;
     if create_restore_point {
-        let outcome = platform::create_restore_point("Installation d'applications winget");
+        let outcome = platform::create_restore_point(&platform::tr(
+            "Winget application installation",
+            "Installation d'applications winget",
+        ));
         if !outcome.created {
             let mut result = OperationResult::failure(
-                "Point de restauration impossible",
-                format!(
-                    "L'installation a été annulée : le point de restauration demandé n'a pas pu être créé. {}",
-                    outcome.message
+                &platform::tr("Restore point unavailable", "Point de restauration impossible"),
+                platform::choose(
+                    format!(
+                        "The installation was cancelled: the requested restore point could not be created. {}",
+                        outcome.message
+                    ),
+                    format!(
+                        "L'installation a été annulée : le point de restauration demandé n'a pas pu être créé. {}",
+                        outcome.message
+                    ),
                 ),
             );
             result.commands = commands;
@@ -129,8 +153,19 @@ pub fn run_winget(
             Ok(child) => child,
             Err(err) => {
                 failed += 1;
-                let msg = format!("{id} : impossible de lancer winget.exe ({err})");
-                emit_log(&app, id, "stderr", format!("Erreur : {err}"));
+                let msg = platform::choose(
+                    format!("{id}: could not launch winget.exe ({err})"),
+                    format!("{id} : impossible de lancer winget.exe ({err})"),
+                );
+                emit_log(
+                    &app,
+                    id,
+                    "stderr",
+                    platform::choose(
+                        format!("Error: {err}"),
+                        format!("Erreur : {err}"),
+                    ),
+                );
                 details.push(msg);
                 continue;
             }
@@ -173,22 +208,66 @@ pub fn run_winget(
                 let code = status.code().unwrap_or(-1);
                 if code == 0 {
                     installed += 1;
-                    emit_log(&app, id, "status", "Terminé : installation réussie.");
-                    details.push(format!("{id} : installé"));
+                    emit_log(
+                        &app,
+                        id,
+                        "status",
+                        platform::tr(
+                            "Done: installation succeeded.",
+                            "Terminé : installation réussie.",
+                        ),
+                    );
+                    details.push(platform::choose(
+                        format!("{id}: installed"),
+                        format!("{id} : installé"),
+                    ));
                 } else if code == WINGET_ALREADY_INSTALLED {
                     already += 1;
-                    emit_log(&app, id, "status", "Terminé : déjà installé ou aucune mise à jour applicable.");
-                    details.push(format!("{id} : déjà installé / à jour"));
+                    emit_log(
+                        &app,
+                        id,
+                        "status",
+                        platform::tr(
+                            "Done: already installed or no applicable update.",
+                            "Terminé : déjà installé ou aucune mise à jour applicable.",
+                        ),
+                    );
+                    details.push(platform::choose(
+                        format!("{id}: already installed / up to date"),
+                        format!("{id} : déjà installé / à jour"),
+                    ));
                 } else {
                     failed += 1;
-                    emit_log(&app, id, "stderr", format!("Échec winget (code {code})."));
-                    details.push(format!("{id} : échec (code {code})"));
+                    emit_log(
+                        &app,
+                        id,
+                        "stderr",
+                        platform::choose(
+                            format!("winget failed (code {code})."),
+                            format!("Échec winget (code {code})."),
+                        ),
+                    );
+                    details.push(platform::choose(
+                        format!("{id}: failed (code {code})"),
+                        format!("{id} : échec (code {code})"),
+                    ));
                 }
             }
             Err(err) => {
                 failed += 1;
-                emit_log(&app, id, "stderr", format!("Erreur d'attente de winget : {err}"));
-                details.push(format!("{id} : erreur de processus ({err})"));
+                emit_log(
+                    &app,
+                    id,
+                    "stderr",
+                    platform::choose(
+                        format!("Error waiting for winget: {err}"),
+                        format!("Erreur d'attente de winget : {err}"),
+                    ),
+                );
+                details.push(platform::choose(
+                    format!("{id}: process error ({err})"),
+                    format!("{id} : erreur de processus ({err})"),
+                ));
             }
         }
     }
@@ -196,13 +275,27 @@ pub fn run_winget(
     let ok = failed == 0;
     let mut result = if ok {
         OperationResult::success(
-            "Installation winget terminée",
-            format!("{installed} installée(s) · {already} déjà présente(s) · {failed} échec(s)."),
+            &platform::tr("Winget installation complete", "Installation winget terminée"),
+            platform::choose(
+                format!(
+                    "{installed} installed · {already} already present · {failed} failed."
+                ),
+                format!(
+                    "{installed} installée(s) · {already} déjà présente(s) · {failed} échec(s)."
+                ),
+            ),
         )
     } else {
         OperationResult::failure(
-            "Installation winget partielle",
-            format!("{installed} installée(s) · {already} déjà présente(s) · {failed} échec(s). Consultez la console et les détails."),
+            &platform::tr("Partial winget installation", "Installation winget partielle"),
+            platform::choose(
+                format!(
+                    "{installed} installed · {already} already present · {failed} failed. See console and details."
+                ),
+                format!(
+                    "{installed} installée(s) · {already} déjà présente(s) · {failed} échec(s). Consultez la console et les détails."
+                ),
+            ),
         )
     };
     result.commands = commands;
